@@ -361,6 +361,51 @@
           '<p class="save-status hidden" data-saved role="status">Saved. It\'s on record.</p>' +
           '<p class="save-note" data-unsaved>Saves on this device only.</p></div>';
       }
+
+      /* ================= Share ================= */
+      const NRT_SHARE_URL = "https://huey16.github.io/next-right-thing/";
+      const NRT_SHARE_TEXT = "Next Right Thing — the Daily Reset: a daily recovery journal that lives on your own phone. Free, private, one day at a time.";
+      function shareHTML(intro) {
+        return '<div class="card" data-share-card style="margin-top:1.25rem;border-color:var(--purple)">' +
+          '<h3 class="subhead" style="padding-top:0">Share Next Right Thing</h3>' +
+          '<p class="prose" style="margin-top:0.5rem">' + esc(intro) + '</p>' +
+          '<button type="button" class="btn btn-primary btn-block btn-auto" style="margin-top:1rem" data-share-nrt>Share Next Right Thing</button>' +
+          '<p class="save-status hidden" data-share-status role="status">Link copied</p>' +
+          '<div class="field hidden" data-share-fallback style="margin:1rem 0 0"><label for="nrt-share-url">Copy this link</label>' +
+          '<input id="nrt-share-url" class="input" data-share-url readonly value="' + NRT_SHARE_URL + '" /></div></div>';
+      }
+      function wireShareButtons() {
+        app.querySelectorAll("[data-share-card]").forEach((card) => {
+          const button = card.querySelector("[data-share-nrt]");
+          const status = card.querySelector("[data-share-status]");
+          const fallback = card.querySelector("[data-share-fallback]");
+          const urlField = card.querySelector("[data-share-url]");
+          if (urlField) urlField.addEventListener("click", () => urlField.select());
+          if (!button) return;
+          button.addEventListener("click", async () => {
+            status.classList.add("hidden");
+            fallback.classList.add("hidden");
+            if (navigator.share) {
+              try {
+                await navigator.share({ title: "Next Right Thing", text: NRT_SHARE_TEXT, url: NRT_SHARE_URL });
+                return;
+              } catch (e) {
+                if (e && e.name === "AbortError") return;
+              }
+            }
+            if (navigator.clipboard && window.isSecureContext) {
+              try {
+                await navigator.clipboard.writeText(NRT_SHARE_URL);
+                status.textContent = "Link copied";
+                status.classList.remove("hidden");
+                return;
+              } catch (e) {}
+            }
+            fallback.classList.remove("hidden");
+            if (urlField) { urlField.focus(); urlField.select(); }
+          });
+        });
+      }
       /* Wire a saveable form region: inputs with [data-field], a [data-save]
          button, and onSave(fields) called when the button is tapped. */
       function wireSaveable(container, onSave) {
@@ -497,7 +542,8 @@
           '<h3 class="subhead">MORNING — set the day</h3><div style="margin-top:0.75rem">' + fieldsGroupHTML(BOOK.DAILY_MORNING_FIELDS, fields) + "</div>" +
           '<h3 class="subhead" style="margin-top:2rem">EVENING — close the day</h3><div style="margin-top:0.75rem">' + fieldsGroupHTML(BOOK.DAILY_EVENING_FIELDS, fields) + "</div>" +
           '<p class="dim" style="margin-top:1.5rem;font-style:italic;font-size:0.875rem">That\'s a day. Whatever else it was, it\'s written down and done. Turn the page.</p>' +
-          saveBarHTML("Save this day") + "</div>";
+          saveBarHTML("Save this day") + "</div>" +
+          shareHTML("If this page helped, pass it along to someone who could use a steady place to land tomorrow.");
         app.innerHTML = html;
         app.querySelectorAll("[data-day]").forEach((b) => b.addEventListener("click", () => {
           const v = b.getAttribute("data-day");
@@ -507,6 +553,7 @@
         const pick = app.querySelector("[data-datepick]");
         pick.addEventListener("change", () => { if (pick.value) { currentDate = pick.value; render(); } });
         wireNavButtons();
+        wireShareButtons();
         wireSaveable(document.getElementById("daily-form"), (f) => { store.daily[date] = f; });
       }
 
@@ -1040,11 +1087,37 @@
           items.map((i) => '<li><button type="button" class="list-btn" data-nav="' + i.name + '"><span class="t" style="font-size:1.125rem">' + esc(i.title) + '</span><span class="b">' + esc(i.blurb) + "</span></button></li>").join("") +
           '<li><button type="button" class="list-btn" data-tour><span class="t" style="font-size:1.125rem">Take the tour</span><span class="b">The one-minute walk-through of where everything lives — run it again anytime.</span></button></li>' +
           '<li><button type="button" class="list-btn" data-export><span class="t" style="font-size:1.125rem">Download a copy of your pages</span><span class="b">Everything you\'ve written here lives on this device. Take a copy with you — one file, yours to keep.</span></button></li>' +
-          "</ul>";
+          "</ul>" +
+          shareHTML("Know someone who could use one steady page a day? Pass the link along — no account, just the journal on their own phone.") +
+          '<section class="card" style="margin-top:1.25rem" aria-labelledby="nrt-feedback-title">' +
+          '<h3 id="nrt-feedback-title" class="subhead" style="padding-top:0">Send feedback</h3>' +
+          '<p class="prose" style="margin-top:0.5rem">What is helping? What feels unclear? Your notes shape what gets sturdier, clearer, and easier to use.</p>' +
+          '<fieldset style="border:none;margin:1rem 0 0;padding:0"><legend style="font-size:0.875rem;font-weight:600;padding:0">Choose one</legend><div class="stack-sm" style="margin-top:0.5rem">' +
+          [["What helped", true], ["What's confusing", false], ["What's broken", false], ["An idea", false]].map(([label, checked]) =>
+            '<label class="radiorow"><input type="radio" name="nrt-feedback-category" value="' + esc(label) + '"' + (checked ? " checked" : "") + ' /><span>' + esc(label) + "</span></label>"
+          ).join("") + "</div></fieldset>" +
+          '<div class="field" style="margin-top:1rem"><label for="nrt-feedback-text">Your feedback</label>' +
+          '<textarea id="nrt-feedback-text" class="input" rows="6" maxlength="5000" placeholder="Write it the way you would say it."></textarea></div>' +
+          '<p class="error-text hidden" data-feedback-error role="alert">Write a few words first, then send it.</p>' +
+          '<button type="button" class="btn btn-primary btn-block btn-auto" data-feedback-send>Send feedback</button>' +
+          '<p class="dim" style="margin:0.75rem 0 0;font-size:0.875rem">Opens your email app — nothing is sent until you send it, and the app itself collects nothing.</p></section>';
         app.innerHTML = html;
         wireNavButtons();
+        wireShareButtons();
         app.querySelector("[data-tour]").addEventListener("click", () => openTour());
         app.querySelector("[data-export]").addEventListener("click", exportPages);
+        app.querySelector("[data-feedback-send]").addEventListener("click", () => {
+          const selected = app.querySelector('input[name="nrt-feedback-category"]:checked');
+          const category = selected ? selected.value : "What helped";
+          const textEl = document.getElementById("nrt-feedback-text");
+          const error = app.querySelector("[data-feedback-error]");
+          const text = textEl.value.trim();
+          if (!text) { error.classList.remove("hidden"); textEl.focus(); return; }
+          error.classList.add("hidden");
+          const subject = encodeURIComponent("NRT feedback: " + category);
+          const body = encodeURIComponent(category + "\n\n" + text);
+          window.location.href = "mailto:huey1615@gmail.com?subject=" + subject + "&body=" + body;
+        });
       }
       function exportPages() {
         const lines = [];
