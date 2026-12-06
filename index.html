@@ -184,6 +184,15 @@
       @media (min-width: 640px) { .grid2 { grid-template-columns: 1fr 1fr; } }
       .hidden { display: none !important; }
     </style>
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#7e22ce" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Next Right Thing" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
   </head>
   <body>
     <main id="app" aria-live="off"></main>
@@ -1200,6 +1209,103 @@
       render();
       /* First open on this device — and only the first — offers the tour. */
       if (!tourSeen()) openTour();
+    </script>
+    <script>
+      /* PWA pieces for the GitHub Pages public edition (not part of the app):
+         registers the service worker and offers a one-time install banner. */
+      (function () {
+        try {
+          if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("sw.js").catch(function () {});
+          }
+        } catch (e) {}
+        try {
+          var KEY = "nrt-install-dismissed";
+          function dismissed() {
+            try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; }
+          }
+          function remember() {
+            try { localStorage.setItem(KEY, "1"); } catch (e) {}
+          }
+          function standalone() {
+            try {
+              return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+                window.navigator.standalone === true;
+            } catch (e) { return false; }
+          }
+          if (standalone() || dismissed()) return;
+
+          var deferredPrompt = null;
+          var banner = null;
+
+          function hide() {
+            if (banner && banner.parentNode) banner.parentNode.removeChild(banner);
+            banner = null;
+          }
+          function show(mode) {
+            if (banner || standalone() || dismissed()) return;
+            banner = document.createElement("div");
+            banner.setAttribute("role", "dialog");
+            banner.setAttribute("aria-label", "Install Next Right Thing");
+            banner.style.cssText = [
+              "position:fixed", "left:0.75rem", "right:0.75rem",
+              "bottom:calc(3.5rem + env(safe-area-inset-bottom, 0px) + 0.5rem)",
+              "z-index:25", "max-width:42rem", "margin:0 auto",
+              "display:flex", "align-items:center", "gap:0.5rem",
+              "background:var(--surface, #fffdf6)", "color:var(--text, #22301f)",
+              "border:1px solid var(--purple, #7e22ce)", "border-radius:12px",
+              "box-shadow:0 4px 18px rgba(0,0,0,0.18)",
+              "padding:0.5rem 0.625rem", "font-size:13px", "line-height:1.35",
+              "font-family:inherit"
+            ].join(";");
+            var text = document.createElement("span");
+            text.style.cssText = "flex:1;";
+            banner.appendChild(text);
+            if (mode === "ios") {
+              text.textContent = "To put Next Right Thing on your home screen: tap Share, then \u201CAdd to Home Screen\u201D.";
+            } else {
+              text.textContent = "Put Next Right Thing on your home screen:";
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.textContent = "Install";
+              btn.style.cssText = "background:var(--purple, #7e22ce); color:#fff; border:0; border-radius:8px; padding:0.4rem 0.8rem; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit;";
+              btn.addEventListener("click", function () {
+                if (!deferredPrompt) { hide(); return; }
+                try {
+                  deferredPrompt.prompt();
+                  deferredPrompt.userChoice.then(function () {
+                    remember(); hide(); deferredPrompt = null;
+                  }).catch(function () { remember(); hide(); });
+                } catch (e) { hide(); }
+              });
+              banner.appendChild(btn);
+            }
+            var close = document.createElement("button");
+            close.type = "button";
+            close.setAttribute("aria-label", "Dismiss");
+            close.textContent = "\u00D7";
+            close.style.cssText = "background:none; border:0; color:inherit; font-size:18px; line-height:1; padding:0.25rem 0.35rem; cursor:pointer; font-family:inherit;";
+            close.addEventListener("click", function () { remember(); hide(); });
+            banner.appendChild(close);
+            document.body.appendChild(banner);
+          }
+
+          window.addEventListener("beforeinstallprompt", function (event) {
+            event.preventDefault();
+            deferredPrompt = event;
+            show("install");
+          });
+          window.addEventListener("appinstalled", function () {
+            remember(); hide(); deferredPrompt = null;
+          });
+
+          var ua = window.navigator.userAgent || "";
+          var isIOS = /iphone|ipad|ipod/i.test(ua) ||
+            (ua.indexOf("Macintosh") !== -1 && "ontouchend" in document);
+          var isSafariIOS = isIOS && !/crios|fxios|edgios/i.test(ua);
+          if (isSafariIOS) show("ios");
+        } catch (e) {}
+      })();
     </script>
   </body>
 </html>
