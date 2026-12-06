@@ -364,7 +364,7 @@
 
       /* ================= Share ================= */
       const NRT_SHARE_URL = "https://huey16.github.io/next-right-thing/";
-      const NRT_SHARE_TEXT = "Next Right Thing — the Daily Reset: a daily recovery journal that lives on your own phone. Free, private, one day at a time.";
+      const NRT_SHARE_TEXT = "Next Right Thing — the Daily Reset: a daily journal for your recovery that stays on your own phone. Free, private, one day at a time.";
       function shareHTML(intro) {
         return '<div class="card" data-share-card style="margin-top:1.25rem;border-color:var(--purple)">' +
           '<h3 class="subhead" style="padding-top:0">Share Next Right Thing</h3>' +
@@ -1097,10 +1097,12 @@
             '<label class="radiorow"><input type="radio" name="nrt-feedback-category" value="' + esc(label) + '"' + (checked ? " checked" : "") + ' /><span>' + esc(label) + "</span></label>"
           ).join("") + "</div></fieldset>" +
           '<div class="field" style="margin-top:1rem"><label for="nrt-feedback-text">Your feedback</label>' +
+          '<p class="hint">Please don\'t include personal or health details you want kept private.</p>' +
           '<textarea id="nrt-feedback-text" class="input" rows="6" maxlength="5000" placeholder="Write it the way you would say it."></textarea></div>' +
           '<p class="error-text hidden" data-feedback-error role="alert">Write a few words first, then send it.</p>' +
           '<button type="button" class="btn btn-primary btn-block btn-auto" data-feedback-send>Send feedback</button>' +
-          '<p class="dim" style="margin:0.75rem 0 0;font-size:0.875rem">Opens your email app — nothing is sent until you send it, and the app itself collects nothing.</p></section>';
+          '<p class="dim" style="margin:0.75rem 0 0;font-size:0.875rem">No email app set up? Write to: <span style="user-select:text">huey1615@gmail.com</span></p>' +
+          '<p class="dim" style="margin:0.5rem 0 0;font-size:0.875rem">Opens a draft in your email app, addressed to the developer. Nothing is sent until you tap Send there — and if you send, he\'ll see your email address. The app itself collects nothing.</p></section>';
         app.innerHTML = html;
         wireNavButtons();
         wireShareButtons();
