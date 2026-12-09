@@ -247,11 +247,11 @@
       };
 
       const WIN_GUIDELINES = [
-        "Wins and encouragement only — big, small, or embarrassingly ordinary. “I got through it” qualifies.",
-        "Tell it as the win: what happened, what you did, how it ended. Skip the detail about using — no step-by-step, no graphic play-by-play. That keeps the board safe for the person having their hardest day today.",
-        "Use any name you like, or none — “Anonymous” is a complete name here. Never post anybody else's real name or personal information.",
-        "No medical or medication advice, no selling, no links. Cheer loud, judge never.",
-        "Posts with a link or a phone number in them are held back with a plain reason — reword and post again. Nothing disappears silently."
+        "Wins only — big, small, or embarrassingly ordinary. “I got through it” qualifies.",
+        "Tell it as the win: what happened, what you did, how it ended. Skip the detail about using — no step-by-step, no graphic play-by-play. This page is proof for future-you on the next hard day.",
+        "Your wins live only on this device. Nobody else can see them — if you want someone to see one, share it with them yourself.",
+        "No medical or medication advice, no selling, no links. Never put anybody else's real name or private information in a win.",
+        "Wins with a link or a phone number in them are held back with a plain reason — reword and post again. Nothing disappears silently."
       ];
 
       const TOUR_STEPS = [
@@ -259,7 +259,8 @@
         { title: "Today — where you start", body: "The Today tab is home base. Your Daily Page lives here — a few honest minutes in the morning, a few at night — along with your day counters and the gentle daily reminder. And right up top: who to call in a crisis. No digging, ever." },
         { title: "The Book — the whole journal", body: "Every section of the book, in the book's order: Please Read This First, your Support Circle, your Reasons, the Letters, Self Care, Keep Going. Read them, write in them, come back to them — what you write saves on this device and stays." },
         { title: "Ask — when you're stuck", body: "Got a situation and you're not sure what the next right thing is? Ask it here. You get guidance grounded in the book's own pages, plus one small next step you can actually do — and past answers stay saved for re-reading." },
-        { title: "Wins — proof it works", body: "The Wins board is where wins get posted and cheered — big ones, small ones, came-back-after-a-hard-day ones. Post under any name you like, or just read. Lurking counts." },
+        { title: "Wins — proof it works", body: "The Wins page is where wins get written down — big ones, small ones, came-back-after-a-hard-day ones. They live only on this device, as proof for future-you on the next hard day. Nobody else can see them — and if you want someone to, there's a share button on every win." },
+        { title: "Private, full stop", body: "Everything you write in this journal stays on this device. No account, no server, nothing posted anywhere. If you share a win, you choose the person and the message — nothing is ever shared on its own." },
         { title: "More — the rest of the tools", body: "Under More: the Urge & Trigger Log, the Weekly Reset, the Milestone Tracker, and your Reminder settings — how often, what time, quiet hours, the voice it uses. This tour lives there too, if you ever want it again." }
       ];
     </script>
@@ -944,24 +945,42 @@
         }));
       }
 
-      /* ================= Wins board (lives on this device) ================= */
+      /* ================= My wins (lives on this device) ================= */
       let winConfirmDelete = null;
+      let winShareId = null;
+      const WIN_SHARE_FOOTER = "\n\nShared from Next Right Thing — https://huey16.github.io/next-right-thing/";
+      const WIN_SHARE_NOTE = "Had a win today and wanted to share it with you. No need to fix anything, just wanted someone to know.";
+      function winSharePanelHTML(post) {
+        const text = post.title + "\n" + post.body + WIN_SHARE_FOOTER;
+        return '<div class="card" data-win-share-panel style="margin-top:0.75rem;border-color:var(--purple)">' +
+          '<h4 class="subhead" style="padding-top:0">Share this win</h4>' +
+          '<p class="prose" style="margin-top:0.5rem">This leaves your phone and goes only to the people you choose.</p>' +
+          '<div class="field" style="margin-top:0.75rem"><label for="win-share-text">Exactly what will be sent — edit it if you like</label>' +
+          '<textarea id="win-share-text" class="input" rows="6" data-win-share-text>' + esc(text) + '</textarea></div>' +
+          '<p class="hint">Check for names or places before you send. Once shared, the person who gets it can save or forward it — that part happens outside this app.</p>' +
+          '<button type="button" class="btn btn-small" style="border:none;padding-left:0;color:var(--accent)" data-win-share-addnote>Add a note for the person</button>' +
+          '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem">' +
+          '<button type="button" class="btn btn-primary" data-win-share-send>Share…</button>' +
+          '<button type="button" class="btn" data-win-share-copy>Copy this win</button>' +
+          '<button type="button" class="btn" data-win-share-cancel>Cancel</button></div>' +
+          '<p class="save-status hidden" data-win-share-status role="status"></p></div>';
+      }
       function renderWins() {
         let html = sectionHeadingHTML("Wins", "proof it works") +
-          '<p class="prose" style="margin-top:0.75rem">Where wins get written down and cheered — big ones, small ones, came-back-after-a-hard-day ones. In this public edition the board lives on your device: post a win for future-you to find on the next hard day. Lurking counts, too — reading is a complete way to use this page.</p>' +
-          '<h3 class="subhead" style="margin-top:1.5rem">The guidelines — the deal that keeps this board safe</h3>' +
+          '<p class="prose" style="margin-top:0.75rem">Where wins get written down — big ones, small ones, came-back-after-a-hard-day ones. Post a win for future-you to find on the next hard day.</p>' +
+          '<p class="prose" style="margin-top:0.5rem"><strong>Only on this device. Other people can\'t see these wins.</strong></p>' +
+          '<h3 class="subhead" style="margin-top:1.5rem">The guidelines — how wins work here</h3>' +
           '<ul class="disc" style="margin-top:0.5rem">' + WIN_GUIDELINES.map((g) => "<li>" + esc(g) + "</li>").join("") + "</ul>";
         html += '<div class="card" style="margin-top:1.25rem"><h3 class="subhead" style="padding-top:0">Post a win</h3><div id="win-form" style="margin-top:0.75rem">' +
-          fieldHTML({ key: "displayName", label: "Your name on the board — any name you like", hint: "Leave it blank and you're “Anonymous.” That's a complete name here." }, "") +
           fieldHTML({ key: "title", label: "The win, in a line" }, "") +
           fieldHTML({ key: "body", label: "Tell it as the win — what happened, what you did, how it ended", kind: "area", rows: 4 }, "") +
           '<label class="checkrow" style="cursor:pointer"><span style="font-size:0.9375rem">I\'ve read the guidelines above — this is a win, told as a win, with nobody else\'s private information in it.</span>' +
           '<input type="checkbox" id="win-agree" /></label>' +
           '<p class="error-text hidden" data-win-error role="alert"></p>' +
           '<button type="button" class="btn btn-primary btn-block btn-auto" data-win-post>Post this win</button></div></div>';
-        html += '<h3 class="font-book" style="margin-top:2rem;font-size:1.125rem;font-weight:700">The board</h3>';
+        html += '<h3 class="font-book" style="margin-top:2rem;font-size:1.125rem;font-weight:700">My wins</h3>';
         if (store.wins.length === 0) {
-          html += '<p class="dim" style="padding:1.5rem 0">No wins on the board yet. The first one sets the tone — and “I got through it” qualifies.</p>';
+          html += '<p class="dim" style="padding:1.5rem 0">No wins yet. The first one sets the tone — and “I got through it” qualifies.</p>';
         } else {
           html += '<ul class="plain" style="margin-top:0.75rem">' + store.wins.map((post) => {
             let del;
@@ -972,10 +991,12 @@
             }
             return '<li class="card"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.75rem"><div>' +
               '<p class="font-book" style="margin:0;font-size:1.125rem;font-weight:700">' + esc(post.title) + "</p>" +
-              '<p class="dim" style="margin:0;font-size:0.75rem">' + esc(post.displayName || "Anonymous") + " · " +
+              '<p class="dim" style="margin:0;font-size:0.75rem">' +
               new Date(post.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + "</p></div>" + del + "</div>" +
               '<p class="prose" style="margin-top:0.5rem">' + esc(post.body) + "</p>" +
-              '<div style="margin-top:0.75rem"><button type="button" class="btn btn-small" data-cheer="' + post.id + '">Cheer · ' + (post.cheers || 0) + "</button></div></li>";
+              '<div style="margin-top:0.75rem;display:flex;gap:0.5rem;flex-wrap:wrap"><button type="button" class="btn btn-small" data-cheer="' + post.id + '">Cheer · ' + (post.cheers || 0) + '</button>' +
+              '<button type="button" class="btn btn-small" data-win-share="' + post.id + '">Share this win</button></div>' +
+              (winShareId === post.id ? winSharePanelHTML(post) : "") + "</li>";
           }).join("") + "</ul>";
         }
         app.innerHTML = html;
@@ -984,14 +1005,14 @@
           const err = form.querySelector("[data-win-error]");
           const showErr = (msg) => { err.textContent = msg; err.classList.remove("hidden"); };
           const f = collectFields(form);
-          if (!document.getElementById("win-agree").checked) { showErr("Check the guidelines box first — that's the deal that keeps this board safe."); return; }
+          if (!document.getElementById("win-agree").checked) { showErr("Check the guidelines box first — wins only, told as wins."); return; }
           if (!f.title.trim() && !f.body.trim()) { showErr("Write the win first — even one honest line counts."); return; }
           const combined = f.title + " " + f.body;
           if (/(https?:|www\.)/i.test(combined) || /\b\d{3}[-. ]\d{3}[-. ]\d{4}\b/.test(combined)) {
-            showErr("This one looks like it has a link or a phone number in it — the board stays safe by keeping those out. Reword it and post again.");
+            showErr("This one looks like it has a link or a phone number in it — wins stay clean by keeping those out. Reword it and post again.");
             return;
           }
-          store.wins.unshift({ id: uid(), displayName: f.displayName.trim(), title: f.title.trim() || "A win", body: f.body.trim(), cheers: 0, createdAt: new Date().toISOString() });
+          store.wins.unshift({ id: uid(), title: f.title.trim() || "A win", body: f.body.trim(), cheers: 0, createdAt: new Date().toISOString() });
           persist();
           render();
         });
@@ -999,6 +1020,40 @@
           const post = store.wins.find((w) => w.id === b.getAttribute("data-cheer"));
           if (post) { post.cheers = (post.cheers || 0) + 1; persist(); b.textContent = "Cheer · " + post.cheers; }
         }));
+        app.querySelectorAll("[data-win-share]").forEach((b) => b.addEventListener("click", () => {
+          winShareId = winShareId === b.getAttribute("data-win-share") ? null : b.getAttribute("data-win-share");
+          render();
+        }));
+        const sharePanel = app.querySelector("[data-win-share-panel]");
+        if (sharePanel) {
+          const textBox = sharePanel.querySelector("[data-win-share-text]");
+          const status = sharePanel.querySelector("[data-win-share-status]");
+          const showStatus = (msg) => { status.textContent = msg; status.classList.remove("hidden"); };
+          const copyText = async () => {
+            if (navigator.clipboard && window.isSecureContext) {
+              try { await navigator.clipboard.writeText(textBox.value); return true; } catch (e) {}
+            }
+            return false;
+          };
+          sharePanel.querySelector("[data-win-share-addnote]").addEventListener("click", () => {
+            if (!textBox.value.includes(WIN_SHARE_NOTE)) { textBox.value = textBox.value.replace(/\s+$/, "") + "\n\n" + WIN_SHARE_NOTE; }
+            textBox.focus();
+          });
+          sharePanel.querySelector("[data-win-share-copy]").addEventListener("click", async () => {
+            if (await copyText()) { showStatus("Copied — paste it wherever you like."); }
+            else { textBox.focus(); textBox.select(); showStatus("Copy the text above and paste it wherever you like."); }
+          });
+          sharePanel.querySelector("[data-win-share-send]").addEventListener("click", async () => {
+            status.classList.add("hidden");
+            if (navigator.share) {
+              try { await navigator.share({ title: "My win", text: textBox.value }); winShareId = null; render(); return; }
+              catch (e) { if (e && e.name === "AbortError") return; }
+            }
+            if (await copyText()) { showStatus("Copied — paste it wherever you like."); }
+            else { textBox.focus(); textBox.select(); showStatus("Copy the text above and paste it wherever you like."); }
+          });
+          sharePanel.querySelector("[data-win-share-cancel]").addEventListener("click", () => { winShareId = null; render(); });
+        }
         app.querySelectorAll("[data-win-confirm]").forEach((b) => b.addEventListener("click", () => { winConfirmDelete = b.getAttribute("data-win-confirm"); render(); }));
         app.querySelectorAll("[data-win-keep]").forEach((b) => b.addEventListener("click", () => { winConfirmDelete = null; render(); }));
         app.querySelectorAll("[data-win-del]").forEach((b) => b.addEventListener("click", () => {
@@ -1181,7 +1236,7 @@
         }
         if (store.wins.length) {
           lines.push("== WINS ==");
-          store.wins.forEach((w) => { lines.push(w.title + " — " + (w.displayName || "Anonymous") + "\n" + w.body + "\n"); });
+          store.wins.forEach((w) => { lines.push(w.title + "\n" + w.body + "\n"); });
         }
         const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
         const url = URL.createObjectURL(blob);
