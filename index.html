@@ -894,6 +894,7 @@
       function renderAsk() {
         let html = sectionHeadingHTML("Ask the Book", "how do I do the next right thing here?") +
           '<p class="prose" style="margin-top:0.75rem"><strong>Not AI.</strong> Your question is matched to passages from the book, on this device. Nothing you type leaves your phone.</p>' +
+          '<p class="prose" style="margin-top:0.75rem">No one sees what you type here, and no one replies — the answers come from the book, on this device. The matching works by keywords, so it can miss what you mean; when it does, the Book tab holds the whole text.</p>' +
           '<p class="prose" style="margin-top:0.75rem">Bring the situation — the urge, the conversation you\'re dreading, the day that went sideways. You\'ll get an answer in the book\'s own way of seeing it: plain-spoken, no judgment, and always ending at one next right thing small enough to actually pick up. Read first, ask when you\'re ready — past answers stay below, yours to re-read on the next hard day.</p>' +
           '<div style="margin-top:1.25rem"><label for="ask-q" style="display:block;font-size:0.875rem;font-weight:600">What\'s the situation?</label>' +
           '<textarea id="ask-q" class="input" rows="4" maxlength="2000" placeholder="Say it the way you\'d say it to somebody on your bench…"></textarea>' +
@@ -919,7 +920,7 @@
             return "<li>" + askAnswerHTML(entry) + '<div style="margin-top:0.375rem;display:flex;justify-content:flex-end">' + del + "</div></li>";
           }).join("") + "</ul>";
         }
-        html += '<div style="margin-top:2.5rem"><p style="margin:0 0 0.5rem;font-size:0.875rem;font-weight:600">If the situation is a crisis, skip the question and use these:</p>' + crisisBlockHTML() + "</div>";
+        html += '<div style="margin-top:2.5rem"><p style="margin:0 0 0.5rem;font-size:0.875rem;font-weight:600">If the situation is a crisis, skip the question and use these:</p>' + crisisBlockHTML() + '<p class="dim" style="margin-top:0.75rem;font-size:0.875rem">This app is not monitored, and the support email is not emergency help. If you might act on an urge to harm yourself, call or text 988 now — or call 911 if anyone is in immediate danger.</p></div>';
         app.innerHTML = html;
         const ta = document.getElementById("ask-q");
         app.querySelector("[data-ask-submit]").addEventListener("click", () => {
@@ -1166,6 +1167,12 @@
           '<button type="button" class="btn btn-primary btn-block btn-auto" data-feedback-send>Send feedback</button>' +
           '<p class="dim" style="margin:0.75rem 0 0;font-size:0.875rem">No email app set up? Write to: <span style="user-select:text">nextrightthing.support@gmail.com</span></p>' +
           '<p class="dim" style="margin:0.5rem 0 0;font-size:0.875rem">Opens a draft in your email app, addressed to Next Right Thing support. Nothing is sent until you tap Send there — and if you send, your email address goes with it. The app itself collects nothing.</p></section>';
+        html += '<section class="card" style="margin-top:1.25rem" aria-labelledby="nrt-terms-title">' +
+          '<h3 id="nrt-terms-title" class="subhead" style="padding-top:0">Terms of use</h3>' +
+          '<p class="prose" style="margin-top:0.5rem">This journal is a personal tool for reflection and recovery support, offered free and as is. It is not medical advice, not treatment, and not a substitute for professional care.</p>' +
+          '<p class="prose" style="margin-top:0.5rem">It is not monitored, and it is not emergency help. No one sees what you write or what you ask, and no one can respond through the app. In a crisis, call or text 988 (U.S.), or call 911.</p>' +
+          '<p class="prose" style="margin-top:0.5rem">The book\'s words and prompts belong to the author; everything you write belongs to you. If you share a win, you choose what leaves your phone — check it for names or places first. The journal comes without guarantees; using it is your choice.</p>' +
+          '<p class="prose" style="margin-top:0.5rem">These terms may change as the journal grows — the version on this page is the current one. Questions: <span style="user-select:text">nextrightthing.support@gmail.com</span></p></section>';
         app.innerHTML = html;
         wireNavButtons();
         wireShareButtons();
