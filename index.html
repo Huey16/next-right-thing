@@ -258,9 +258,10 @@
         { title: "Welcome in", body: "This is Next Right Thing — your Daily Reset journal, in app form. Sixty seconds and you'll know where everything lives. Skip anytime; nothing here is a test." },
         { title: "Today — where you start", body: "The Today tab is home base. Your Daily Page lives here — a few honest minutes in the morning, a few at night — along with your day counters and the gentle daily reminder. And right up top: who to call in a crisis. No digging, ever." },
         { title: "The Book — the whole journal", body: "Every section of the book, in the book's order: Please Read This First, your Support Circle, your Reasons, the Letters, Self Care, Keep Going. Read them, write in them, come back to them — what you write saves on this device and stays." },
-        { title: "Ask — when you're stuck", body: "Got a situation and you're not sure what the next right thing is? Ask it here. You get guidance grounded in the book's own pages, plus one small next step you can actually do — and past answers stay saved for re-reading." },
+        { title: "Ask the Book — when you're stuck", body: "Got a situation and you're not sure what the next right thing is? Ask it here. It isn't AI, and nothing you type leaves your phone — your question is matched to the book's own pages, on this device. You get guidance grounded in those pages, plus one small next step you can actually do — and past answers stay saved for re-reading." },
         { title: "Wins — proof it works", body: "The Wins page is where wins get written down — big ones, small ones, came-back-after-a-hard-day ones. They live only on this device, as proof for future-you on the next hard day. Nobody else can see them — and if you want someone to, there's a share button on every win." },
         { title: "Private, full stop", body: "Everything you write in this journal stays on this device. No account, no server, nothing posted anywhere. If you share a win, you choose the person and the message — nothing is ever shared on its own." },
+        { title: "How saving works", body: "Everything you write is saved on this phone, in your browser — no account, no server, no cloud. You don't need to install anything for it to save; just come back the same way you opened it and your pages are here. Adding it to your home screen helps your entries stay saved: on iPhone, open this page in Safari, tap Share, then 'Add to Home Screen.' On Android, tap the menu, then 'Add to Home screen.' If you opened this link inside a text message or another app, open it in your real browser first — those in-app browsers usually can't add to the home screen." },
         { title: "More — the rest of the tools", body: "Under More: the Urge & Trigger Log, the Weekly Reset, the Milestone Tracker, and your Reminder settings — how often, what time, quiet hours, the voice it uses. This tour lives there too, if you ever want it again." }
       ];
     </script>
@@ -865,6 +866,7 @@
         }
       ];
       const ASK_DEFAULT = {
+        fallback: true,
         answer: "The whole book fits in five words: do the next right thing. It's said a lot because it holds up everywhere. You can't undo the last thing, and you can't live next year today — but the next right thing is always right in front of you, and it's always a size you can actually pick up.\n\nSo shrink the situation down to that one question: what's the next right thing here? Not the whole answer. Just the next step, done right — make the call, drink the water, tell the truth, go to the meeting, say the apology, eat something, rest. Then do it again. That's the whole secret, and it's not really a secret: next right things stack.",
         nextStep: "Write your answer to “right now, the next right thing is…” on the Do the Next Right Thing page — then do that one thing.",
         pages: ["Do the Next Right Thing", "Keep It Simple — Your Path Is Yours"]
@@ -878,7 +880,7 @@
       }
       function askAnswerHTML(entry) {
         const paras = entry.answer.split(/\n{2,}/).map((p) => '<p class="prose">' + esc(p) + "</p>").join("");
-        let html = '<div class="card"><p style="margin:0;font-weight:600">“' + esc(entry.question) + '”</p><div class="stack" style="margin-top:0.75rem">' + paras + "</div>";
+        let html = '<div class="card"><p style="margin:0;font-weight:600">“' + esc(entry.question) + '”</p>' + (entry.fallback ? '<p class="prose" style="margin-top:0.5rem">No single passage in the book is aimed at those exact words — so here is the one it aims at everything:</p>' : "") + '<div class="stack" style="margin-top:0.75rem">' + paras + "</div>";
         if (entry.nextStep) {
           html += '<div class="ask-next"><p class="k">The next right thing — small enough to pick up now</p><p style="margin:0.25rem 0 0;font-weight:600">' + esc(entry.nextStep) + "</p></div>";
         }
@@ -890,13 +892,14 @@
       let askLatestId = null;
       let askConfirmDelete = null;
       function renderAsk() {
-        let html = sectionHeadingHTML("Ask", "how do I do the next right thing here?") +
+        let html = sectionHeadingHTML("Ask the Book", "how do I do the next right thing here?") +
+          '<p class="prose" style="margin-top:0.75rem"><strong>Not AI.</strong> Your question is matched to passages from the book, on this device. Nothing you type leaves your phone.</p>' +
           '<p class="prose" style="margin-top:0.75rem">Bring the situation — the urge, the conversation you\'re dreading, the day that went sideways. You\'ll get an answer in the book\'s own way of seeing it: plain-spoken, no judgment, and always ending at one next right thing small enough to actually pick up. Read first, ask when you\'re ready — past answers stay below, yours to re-read on the next hard day.</p>' +
           '<div style="margin-top:1.25rem"><label for="ask-q" style="display:block;font-size:0.875rem;font-weight:600">What\'s the situation?</label>' +
           '<textarea id="ask-q" class="input" rows="4" maxlength="2000" placeholder="Say it the way you\'d say it to somebody on your bench…"></textarea>' +
           '<p class="error-text hidden" data-ask-error role="alert"></p>' +
-          '<button type="button" class="btn btn-primary btn-block btn-auto" style="margin-top:0.75rem" data-ask-submit>Ask</button>' +
-          '<p class="dim" style="margin-top:0.5rem;font-size:0.75rem">Guidance from the book\'s ideas — not medical advice, and not a person. For the real thing, your Support Circle is in the Book.</p></div>';
+          '<button type="button" class="btn btn-primary btn-block btn-auto" style="margin-top:0.75rem" data-ask-submit>Ask the Book</button>' +
+          '<p class="dim" style="margin-top:0.5rem;font-size:0.75rem">Guidance matched from the book\'s own text, on this device — not AI, not medical advice, and not a person. For the real thing, your Support Circle is in the Book.</p></div>';
         const latest = askLatestId ? store.ask.find((e) => e.id === askLatestId) : null;
         if (latest) {
           html += '<h3 class="subhead" style="margin-top:1.5rem">The answer, in the book\'s voice</h3><div style="margin-top:0.5rem">' + askAnswerHTML(latest) + "</div>";
@@ -928,7 +931,7 @@
             return;
           }
           const g = askGuidance(q);
-          const entry = { id: uid(), question: q, answer: g.answer, nextStep: g.nextStep, bookPages: g.pages, createdAt: new Date().toISOString() };
+          const entry = { id: uid(), question: q, answer: g.answer, nextStep: g.nextStep, bookPages: g.pages, fallback: !!g.fallback, createdAt: new Date().toISOString() };
           store.ask.unshift(entry);
           askLatestId = entry.id;
           persist();
@@ -1144,6 +1147,11 @@
           '<li><button type="button" class="list-btn" data-export><span class="t" style="font-size:1.125rem">Download a copy of your pages</span><span class="b">Everything you\'ve written here lives on this device. Take a copy with you — one file, yours to keep.</span></button></li>' +
           "</ul>" +
           shareHTML("Know someone who could use one steady page a day? Pass the link along — no account, just the journal on their own phone.") +
+          '<section class="card" id="nrt-how-saving" style="margin-top:1.25rem" aria-labelledby="nrt-saving-title">' +
+          '<h3 id="nrt-saving-title" class="subhead" style="padding-top:0">How saving works</h3>' +
+          '<p class="prose" style="margin-top:0.5rem">Everything you write is saved on this phone, in your browser — no account, no server, no cloud. You don\'t need to install anything for it to save; just come back the same way you opened it and your pages are here.</p>' +
+          '<p class="prose" style="margin-top:0.5rem">Adding it to your home screen helps your entries stay saved. On iPhone: open this page in Safari, tap Share, then "Add to Home Screen." On Android: tap the menu, then "Add to Home screen." If you opened this link inside a text message or another app, open it in your real browser first — those in-app browsers usually can\'t add to the home screen.</p>' +
+          '<p class="prose" style="margin-top:0.5rem">If you clear your browser data or switch phones, your entries don\'t move with you — "Download a copy of your pages" above keeps a copy in your hands.</p></section>' +
           '<section class="card" style="margin-top:1.25rem" aria-labelledby="nrt-feedback-title">' +
           '<h3 id="nrt-feedback-title" class="subhead" style="padding-top:0">Send feedback</h3>' +
           '<p class="prose" style="margin-top:0.5rem">What is helping? What feels unclear? Your notes shape what gets sturdier, clearer, and easier to use.</p>' +
@@ -1231,7 +1239,7 @@
           lines.push("");
         }
         if (store.ask.length) {
-          lines.push("== ASK ==");
+          lines.push("== ASK THE BOOK ==");
           store.ask.forEach((e) => { lines.push("Q: " + e.question + "\n" + e.answer + "\nNext step: " + e.nextStep + "\n"); });
         }
         if (store.wins.length) {
@@ -1289,7 +1297,7 @@
       const NAV = [
         { name: "today", label: "Today" },
         { name: "book", label: "The Book" },
-        { name: "ask", label: "Ask" },
+        { name: "ask", label: "Ask the Book" },
         { name: "wins", label: "Wins" },
         { name: "more", label: "More" }
       ];
@@ -1391,6 +1399,17 @@
             var text = document.createElement("span");
             text.style.cssText = "flex:1;";
             banner.appendChild(text);
+            var howBtn = document.createElement("button");
+            howBtn.type = "button";
+            howBtn.textContent = "How saving works";
+            howBtn.style.cssText = "background:none; border:0; color:var(--purple, #7e22ce); text-decoration:underline; font-size:13px; cursor:pointer; padding:0.25rem; font-family:inherit; white-space:nowrap;";
+            howBtn.addEventListener("click", function () {
+              remember(); hide();
+              var tab = document.querySelector('#tabbar [data-tab="more"]');
+              if (tab) tab.click();
+              setTimeout(function () { var el = document.getElementById("nrt-how-saving"); if (el) el.scrollIntoView(); }, 200);
+            });
+            banner.appendChild(howBtn);
             if (mode === "ios") {
               text.textContent = "To put Next Right Thing on your home screen: tap Share, then \u201CAdd to Home Screen\u201D.";
             } else {
