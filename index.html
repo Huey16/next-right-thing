@@ -195,6 +195,7 @@
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
   </head>
   <body>
+    <div id="storage-banner"></div>
     <main id="app" aria-live="off"></main>
     <nav class="tabbar" aria-label="Journal sections">
       <div class="grid" id="tabbar"></div>
@@ -278,18 +279,123 @@
         return { daily: {}, sections: {}, urgeRows: [], weekly: {}, milestones: {}, ask: [], wins: [], prefs: Object.assign({}, DEFAULT_PREFS) };
       }
       let store = blankStore();
-      let storageOK = true;
-      try {
-        const raw = window.localStorage.getItem(STORE_KEY);
-        if (raw) {
+      /* storageState: "ok" — reads and writes work; "unavailable" — this
+         browser will not let the app read or write (private window, blocked
+         storage); "load-failed" — saved pages exist but could not be read
+         or understood, so the app must never overwrite them with a blank
+         journal. A failed write never latches: every persist() tries fresh. */
+      let storageState = "ok";
+      function storageErrorReason(e) {
+        if (!e) return "unknown";
+        const name = e.name || "";
+        const code = e.code || 0;
+        if (name === "QuotaExceededError" || name === "NS_ERROR_DOM_STORAGE_QUOTA_REACHED" || code === 22 || code === 1014) return "quota";
+        if (name === "SecurityError") return "unavailable";
+        return "unknown";
+      }
+      (function loadStore() {
+        let raw = null;
+        try {
+          raw = window.localStorage.getItem(STORE_KEY);
+        } catch (e) {
+          storageState = "unavailable";
+          return;
+        }
+        if (raw == null) {
+          /* Nothing saved yet — probe writability so a browser that cannot
+             keep anything gets the calm warning up front, not at first save. */
+          try {
+            const probeKey = STORE_KEY + "-probe";
+            window.localStorage.setItem(probeKey, "1");
+            window.localStorage.removeItem(probeKey);
+          } catch (e) { storageState = "unavailable"; }
+          return;
+        }
+        try {
           const parsed = JSON.parse(raw);
           store = Object.assign(blankStore(), parsed);
           store.prefs = Object.assign({}, DEFAULT_PREFS, parsed.prefs || {});
-        }
-      } catch (e) { storageOK = false; }
+        } catch (e) { storageState = "load-failed"; }
+      })();
+      /* Write the whole store and prove it landed: read the key back and
+         compare it exactly with what was written. Returns { ok: true } or
+         { ok: false, reason } — every caller branches on the result. */
       function persist() {
-        if (!storageOK) return;
-        try { window.localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { storageOK = false; }
+        if (storageState === "load-failed") return { ok: false, reason: "unavailable" };
+        let payload;
+        try { payload = JSON.stringify(store); } catch (e) { return { ok: false, reason: "unknown" }; }
+        try {
+          window.localStorage.setItem(STORE_KEY, payload);
+        } catch (e) {
+          return { ok: false, reason: storageErrorReason(e) };
+        }
+        let back = null;
+        try {
+          back = window.localStorage.getItem(STORE_KEY);
+        } catch (e) {
+          return { ok: false, reason: "unavailable" };
+        }
+        if (back !== payload) return { ok: false, reason: "readback-mismatch" };
+        if (storageState === "unavailable") { storageState = "ok"; renderStorageBanner(); }
+        return { ok: true };
+      }
+      function renderStorageBanner() {
+        const banner = document.getElementById("storage-banner");
+        if (!banner) return;
+        if (storageState === "ok") { banner.innerHTML = ""; return; }
+        if (storageState === "load-failed") {
+          banner.innerHTML = '<div style="max-width:42rem;margin:0 auto;padding:1rem 1rem 0"><div class="card" style="border-color:var(--danger)"><p style="margin:0;font-weight:600">Your saved pages couldn\'t be read this time</p><p class="prose" style="margin-top:0.25rem">Something on this device kept the journal from opening what it saved before. New writing won\'t replace those pages — but it won\'t be kept either, so copy anything new somewhere safe, and try reopening the journal in your usual browser.</p></div></div>';
+        } else {
+          banner.innerHTML = '<div style="max-width:42rem;margin:0 auto;padding:1rem 1rem 0"><div class="card" style="border-color:var(--danger)"><p style="margin:0;font-weight:600">Saving is off in this browser</p><p class="prose" style="margin-top:0.25rem">This browser isn\'t letting the journal keep anything right now — that often happens in a private window, or when storage is blocked. You can still read and write here, but what you write won\'t be here when you come back. Copy anything you want to keep, or open this page in your usual browser window.</p></div></div>';
+        }
+      }
+      renderStorageBanner();
+
+      /* Failure wording — the book's plain voice (pack round, Dec 9, 2026). */
+      const SAVE_FAIL_TEXT = {
+        primary: "It didn't save. Your words are still here — copy them before you close this page, then try Save again.",
+        quota: "It didn't save — this browser's storage is full. Copy your entry somewhere safe, then try Save again.",
+        unavailable: "It didn't save. Your browser isn't letting this page keep anything right now. Copy your words somewhere safe, then try opening this in your usual browser."
+      };
+      function saveFailText(reason) {
+        if (reason === "quota") return SAVE_FAIL_TEXT.quota;
+        if (reason === "unavailable" || reason === "readback-mismatch") return SAVE_FAIL_TEXT.unavailable;
+        return SAVE_FAIL_TEXT.primary;
+      }
+
+      /* One-line failure notices for the instant-action surfaces (urge log,
+         Ask, wins): the change shows from memory, and the notice says plainly
+         that it did not reach the device. Cleared when you leave the page. */
+      const saveNotices = {};
+      function setSaveNotice(surface, msg) {
+        if (msg) saveNotices[surface] = msg; else delete saveNotices[surface];
+      }
+      function saveNoticeHTML(surface) {
+        return saveNotices[surface] ? '<p class="error-text" role="alert">' + esc(saveNotices[surface]) + "</p>" : "";
+      }
+
+      /* Unsaved-draft guard: while a form region holds words that have not
+         saved, closing or reloading asks first. */
+      const dirtyRegions = new Set();
+      function markRegionDirty(el) { if (el) dirtyRegions.add(el); }
+      function markRegionClean(el) { if (el) dirtyRegions.delete(el); }
+      window.addEventListener("beforeunload", (e) => {
+        if (dirtyRegions.size === 0) return;
+        e.preventDefault();
+        e.returnValue = "";
+      });
+
+      function copyTextWithFallback(text, statusEl) {
+        const show = (msg) => { if (statusEl) { statusEl.textContent = msg; statusEl.classList.remove("hidden"); } };
+        if (!text || !String(text).trim()) { show("Nothing to copy yet — write your words first."); return; }
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(String(text)).then(
+            () => show("Copied — paste it somewhere safe."),
+            () => show("Copy didn't work here — select your words on the page and copy them by hand.")
+          );
+        } else {
+          show("Select your words on the page and copy them by hand — then paste them somewhere safe.");
+        }
       }
       function tourSeen() {
         try { return window.localStorage.getItem(TOUR_SEEN_KEY) === "1"; }
@@ -361,6 +467,9 @@
       function saveBarHTML(label) {
         return '<div style="margin-top:1.5rem"><button type="button" class="btn btn-primary btn-block btn-auto" data-save disabled>' + esc(label || "Save this page") + '</button>' +
           '<p class="save-status hidden" data-saved role="status">Saved. It\'s on record.</p>' +
+          '<div class="hidden" data-save-fail><p class="error-text" data-save-fail-text role="alert"></p>' +
+          '<button type="button" class="btn btn-small" style="margin-top:0.5rem" data-copy-entry>Copy my entry</button>' +
+          '<p class="save-status hidden" data-copy-status role="status"></p></div>' +
           '<p class="save-note" data-unsaved>Saves on this device only.</p></div>';
       }
 
@@ -414,20 +523,42 @@
         const btn = container.querySelector("[data-save]");
         const savedMsg = container.querySelector("[data-saved]");
         const note = container.querySelector("[data-unsaved]");
+        const failBox = container.querySelector("[data-save-fail]");
+        const failText = container.querySelector("[data-save-fail-text]");
+        const copyStatus = container.querySelector("[data-copy-status]");
         if (!btn) return;
         container.addEventListener("input", (e) => {
           if (e.target.hasAttribute && e.target.hasAttribute("data-field")) {
             btn.disabled = false;
+            markRegionDirty(container);
             if (savedMsg) savedMsg.classList.add("hidden");
+            if (failBox) failBox.classList.add("hidden");
             if (note) note.textContent = "Unsaved changes on this page.";
           }
         });
+        const copyBtn = container.querySelector("[data-copy-entry]");
+        if (copyBtn) copyBtn.addEventListener("click", () => {
+          const fields = collectFields(container);
+          const text = Object.keys(fields).map((k) => fields[k]).filter((v) => String(v || "").trim() !== "").join("\n\n");
+          copyTextWithFallback(text, copyStatus);
+        });
         btn.addEventListener("click", () => {
           onSave(collectFields(container));
-          persist();
-          btn.disabled = true;
-          if (savedMsg) savedMsg.classList.remove("hidden");
-          if (note) note.textContent = "Saves on this device only.";
+          const res = persist();
+          if (res.ok) {
+            markRegionClean(container);
+            btn.disabled = true;
+            if (failBox) failBox.classList.add("hidden");
+            if (savedMsg) savedMsg.classList.remove("hidden");
+            if (note) note.textContent = "Saves on this device only.";
+          } else {
+            markRegionDirty(container);
+            btn.disabled = false;
+            if (savedMsg) savedMsg.classList.add("hidden");
+            if (failText) failText.textContent = saveFailText(res.reason);
+            if (failBox) failBox.classList.remove("hidden");
+            if (note) note.textContent = "Not saved yet — your words are still on this page.";
+          }
         });
       }
 
@@ -654,6 +785,7 @@
           fieldHTML({ key: "howEnded", label: "How it ended", kind: "area", rows: 2 }, "") +
           '<p class="error-text hidden" data-urge-error role="alert"></p>' +
           '<button type="button" class="btn btn-primary btn-block btn-auto" data-add-row>Add this row</button></div></div>';
+        html += saveNoticeHTML("log");
         html += '<h3 class="subhead" style="margin-top:2rem">The map so far</h3>';
         if (store.urgeRows.length === 0) {
           html += '<p class="dim" style="padding:1.5rem 0">No rows yet. Every row you complete is an urge you outlasted — and evidence you can use next time.</p>';
@@ -700,7 +832,8 @@
             return;
           }
           store.urgeRows.unshift({ id: uid(), whenWhere: f.whenWhere.trim(), happening: f.happening.trim(), intensity: f.intensity || "", whatIDid: f.whatIDid.trim(), howEnded: f.howEnded.trim() });
-          persist();
+          const res = persist();
+          setSaveNotice("log", res.ok ? "" : "That row didn't save to this device. It's still on screen for now — copy it somewhere safe before you close this page.");
           render();
         });
         app.querySelectorAll("[data-confirm-del]").forEach((b) => b.addEventListener("click", () => { logConfirmDelete = b.getAttribute("data-confirm-del"); render(); }));
@@ -708,7 +841,8 @@
         app.querySelectorAll("[data-del-row]").forEach((b) => b.addEventListener("click", () => {
           store.urgeRows = store.urgeRows.filter((r) => r.id !== b.getAttribute("data-del-row"));
           logConfirmDelete = null;
-          persist();
+          const res = persist();
+          setSaveNotice("log", res.ok ? "" : "That delete didn't save to this device — the row may be back when you reopen the page.");
           render();
         }));
         wireSaveable(document.getElementById("log-refl"), (f) => { store.sections["urge-log-reflections"] = f; });
@@ -764,7 +898,10 @@
           '<div class="field" style="margin-bottom:0"><label>Date reached</label><input type="date" class="input" data-ms-date value="' + esc(saved.reachedDate || "") + '" /></div>' +
           '<div class="field" style="margin-bottom:0"><label>My answer, while it\'s fresh</label><input type="text" class="input" data-ms-note maxlength="20000" value="' + esc(saved.note || "") + '" /></div></div>';
         html += '<div style="margin-top:0.75rem;display:flex;align-items:center;gap:0.75rem"><button type="button" class="btn" data-ms-save disabled>Save milestone</button>' +
-          '<span class="save-status hidden" data-ms-saved role="status">Saved.</span></div></div>';
+          '<span class="save-status hidden" data-ms-saved role="status">Saved.</span></div>' +
+          '<div class="hidden" data-ms-fail><p class="error-text" data-ms-fail-text role="alert"></p>' +
+          '<button type="button" class="btn btn-small" style="margin-top:0.5rem" data-ms-copy>Copy my entry</button>' +
+          '<p class="save-status hidden" data-ms-copy-status role="status"></p></div></div>';
         return html;
       }
       function renderMilestones() {
@@ -794,7 +931,9 @@
           const labelEl = card.querySelector("[data-ms-label]");
           const saveBtn = card.querySelector("[data-ms-save]");
           const savedMsg = card.querySelector("[data-ms-saved]");
-          const markDirty = () => { saveBtn.disabled = false; savedMsg.classList.add("hidden"); };
+          const failBox = card.querySelector("[data-ms-fail]");
+          const failText = card.querySelector("[data-ms-fail-text]");
+          const markDirty = () => { saveBtn.disabled = false; savedMsg.classList.add("hidden"); failBox.classList.add("hidden"); markRegionDirty(card); };
           check.addEventListener("change", () => { dateEl.value = check.checked ? todayKey() : ""; markDirty(); });
           dateEl.addEventListener("input", () => { check.checked = dateEl.value !== ""; markDirty(); });
           noteEl.addEventListener("input", markDirty);
@@ -805,9 +944,27 @@
               reachedDate: dateEl.value || "",
               note: noteEl.value.trim()
             };
-            persist();
-            saveBtn.disabled = true;
-            savedMsg.classList.remove("hidden");
+            const res = persist();
+            if (res.ok) {
+              markRegionClean(card);
+              saveBtn.disabled = true;
+              failBox.classList.add("hidden");
+              savedMsg.classList.remove("hidden");
+            } else {
+              markRegionDirty(card);
+              saveBtn.disabled = false;
+              savedMsg.classList.add("hidden");
+              failText.textContent = saveFailText(res.reason);
+              failBox.classList.remove("hidden");
+            }
+          });
+          const copyBtn = card.querySelector("[data-ms-copy]");
+          if (copyBtn) copyBtn.addEventListener("click", () => {
+            const parts = [];
+            if (labelEl && labelEl.value.trim()) parts.push(labelEl.value.trim());
+            if (dateEl.value) parts.push("Reached " + dateEl.value);
+            if (noteEl.value.trim()) parts.push(noteEl.value.trim());
+            copyTextWithFallback(parts.join("\n"), card.querySelector("[data-ms-copy-status]"));
           });
         });
         wireSaveable(document.getElementById("ms-extra"), (f) => { store.sections["milestones-extra"] = f; });
@@ -901,6 +1058,7 @@
           '<p class="error-text hidden" data-ask-error role="alert"></p>' +
           '<button type="button" class="btn btn-primary btn-block btn-auto" style="margin-top:0.75rem" data-ask-submit>Ask the Book</button>' +
           '<p class="dim" style="margin-top:0.5rem;font-size:0.75rem">Guidance matched from the book\'s own text, on this device — not AI, not medical advice, and not a person. For the real thing, your Support Circle is in the Book.</p></div>';
+        html += saveNoticeHTML("ask");
         const latest = askLatestId ? store.ask.find((e) => e.id === askLatestId) : null;
         if (latest) {
           html += '<h3 class="subhead" style="margin-top:1.5rem">The answer, in the book\'s voice</h3><div style="margin-top:0.5rem">' + askAnswerHTML(latest) + "</div>";
@@ -935,7 +1093,8 @@
           const entry = { id: uid(), question: q, answer: g.answer, nextStep: g.nextStep, bookPages: g.pages, fallback: !!g.fallback, createdAt: new Date().toISOString() };
           store.ask.unshift(entry);
           askLatestId = entry.id;
-          persist();
+          const res = persist();
+          setSaveNotice("ask", res.ok ? "" : "That answer didn't save to this device. It's still on screen below — copy it somewhere safe before you close this page.");
           render();
           window.scrollTo(0, 0);
         });
@@ -944,7 +1103,8 @@
         app.querySelectorAll("[data-ask-del]").forEach((b) => b.addEventListener("click", () => {
           store.ask = store.ask.filter((e) => e.id !== b.getAttribute("data-ask-del"));
           askConfirmDelete = null;
-          persist();
+          const res = persist();
+          setSaveNotice("ask", res.ok ? "" : "That delete didn't save to this device — the answer may be back when you reopen the page.");
           render();
         }));
       }
@@ -973,6 +1133,7 @@
         let html = sectionHeadingHTML("Wins", "proof it works") +
           '<p class="prose" style="margin-top:0.75rem">Where wins get written down — big ones, small ones, came-back-after-a-hard-day ones. Post a win for future-you to find on the next hard day.</p>' +
           '<p class="prose" style="margin-top:0.5rem"><strong>Only on this device. Other people can\'t see these wins.</strong></p>' +
+          saveNoticeHTML("wins") +
           '<h3 class="subhead" style="margin-top:1.5rem">The guidelines — how wins work here</h3>' +
           '<ul class="disc" style="margin-top:0.5rem">' + WIN_GUIDELINES.map((g) => "<li>" + esc(g) + "</li>").join("") + "</ul>";
         html += '<div class="card" style="margin-top:1.25rem"><h3 class="subhead" style="padding-top:0">Post a win</h3><div id="win-form" style="margin-top:0.75rem">' +
@@ -1017,12 +1178,23 @@
             return;
           }
           store.wins.unshift({ id: uid(), title: f.title.trim() || "A win", body: f.body.trim(), cheers: 0, createdAt: new Date().toISOString() });
-          persist();
+          const res = persist();
+          setSaveNotice("wins", res.ok ? "" : "That win didn't save to this device. It's still on screen below for now — copy it somewhere safe before you close this page.");
           render();
         });
         app.querySelectorAll("[data-cheer]").forEach((b) => b.addEventListener("click", () => {
           const post = store.wins.find((w) => w.id === b.getAttribute("data-cheer"));
-          if (post) { post.cheers = (post.cheers || 0) + 1; persist(); b.textContent = "Cheer · " + post.cheers; }
+          if (post) {
+            post.cheers = (post.cheers || 0) + 1;
+            const res = persist();
+            if (res.ok) {
+              b.textContent = "Cheer · " + post.cheers;
+              if (saveNotices.wins) { delete saveNotices.wins; render(); }
+            } else {
+              setSaveNotice("wins", "That cheer didn't save to this device — the count is showing for now, but it won't be here when you come back.");
+              render();
+            }
+          }
         }));
         app.querySelectorAll("[data-win-share]").forEach((b) => b.addEventListener("click", () => {
           winShareId = winShareId === b.getAttribute("data-win-share") ? null : b.getAttribute("data-win-share");
@@ -1063,7 +1235,8 @@
         app.querySelectorAll("[data-win-del]").forEach((b) => b.addEventListener("click", () => {
           store.wins = store.wins.filter((w) => w.id !== b.getAttribute("data-win-del"));
           winConfirmDelete = null;
-          persist();
+          const res = persist();
+          setSaveNotice("wins", res.ok ? "" : "That delete didn't save to this device — the win may be back when you reopen the page.");
           render();
         }));
       }
@@ -1097,7 +1270,10 @@
             '<label class="card radiorow"><input type="radio" name="rem-tone" data-tone="' + v + '"' + (p.tone === v ? " checked" : "") + ' /><span>' + l + "</span></label>"
           ).join("") + "</div></fieldset>" +
           '<button type="button" class="btn btn-primary btn-block btn-auto" data-rem-save disabled>Save reminder settings</button>' +
-          '<p class="save-status hidden" data-rem-saved role="status">Saved. Your reminders run your way now.</p></div>';
+          '<p class="save-status hidden" data-rem-saved role="status">Saved. Your reminders run your way now.</p>' +
+          '<div class="hidden" data-rem-fail><p class="error-text" data-rem-fail-text role="alert"></p>' +
+          '<button type="button" class="btn btn-small" style="margin-top:0.5rem" data-rem-copy>Copy my settings</button>' +
+          '<p class="save-status hidden" data-rem-copy-status role="status"></p></div></div>';
         html += '<div class="card" style="margin-top:1.25rem"><button type="button" class="btn btn-small" style="border:none;padding-left:0;color:var(--accent)" data-lib-toggle aria-expanded="' + showLibrary + '">' + (showLibrary ? "Hide" : "See") + " the message library</button>" +
           '<p class="dim" style="margin:0.25rem 0 0;font-size:0.875rem">Every message that can show up, in all three voices. The rotation works through a voice\'s whole list before any message repeats — and reshuffles each new round, so it never settles into the same recycled lines.</p>';
         if (showLibrary) {
@@ -1111,23 +1287,40 @@
         const form = document.getElementById("rem-form");
         const saveBtn = form.querySelector("[data-rem-save]");
         const savedMsg = form.querySelector("[data-rem-saved]");
+        const failBox = form.querySelector("[data-rem-fail]");
+        const failText = form.querySelector("[data-rem-fail-text]");
         const draft = Object.assign({}, p);
+        const markRemDirty = () => { saveBtn.disabled = false; savedMsg.classList.add("hidden"); failBox.classList.add("hidden"); markRegionDirty(form); };
         form.querySelectorAll("[data-pref]").forEach((el) => {
           el.addEventListener("change", () => {
             const k = el.getAttribute("data-pref");
             draft[k] = el.type === "checkbox" ? el.checked : el.value;
-            saveBtn.disabled = false;
-            savedMsg.classList.add("hidden");
+            markRemDirty();
           });
         });
         form.querySelectorAll("[data-tone]").forEach((el) => {
-          el.addEventListener("change", () => { draft.tone = el.getAttribute("data-tone"); saveBtn.disabled = false; savedMsg.classList.add("hidden"); });
+          el.addEventListener("change", () => { draft.tone = el.getAttribute("data-tone"); markRemDirty(); });
         });
         saveBtn.addEventListener("click", () => {
           store.prefs = draft;
-          persist();
-          saveBtn.disabled = true;
-          savedMsg.classList.remove("hidden");
+          const res = persist();
+          if (res.ok) {
+            markRegionClean(form);
+            saveBtn.disabled = true;
+            failBox.classList.add("hidden");
+            savedMsg.classList.remove("hidden");
+          } else {
+            markRegionDirty(form);
+            saveBtn.disabled = false;
+            savedMsg.classList.add("hidden");
+            failText.textContent = saveFailText(res.reason);
+            failBox.classList.remove("hidden");
+          }
+        });
+        const remCopyBtn = form.querySelector("[data-rem-copy]");
+        if (remCopyBtn) remCopyBtn.addEventListener("click", () => {
+          const text = "My reminder settings — on: " + (draft.enabled ? "yes" : "no") + "; how often: " + draft.frequency + "; set for: " + draft.timeOfDay + "; quiet hours: " + draft.quietStart + " to " + draft.quietEnd + "; voice: " + draft.tone;
+          copyTextWithFallback(text, form.querySelector("[data-rem-copy-status]"));
         });
         const libBtn = app.querySelector("[data-lib-toggle]");
         if (libBtn) libBtn.addEventListener("click", () => { showLibrary = !showLibrary; render(); });
@@ -1333,6 +1526,7 @@
         });
       }
       function render() {
+        Object.keys(saveNotices).forEach((k) => { if (k !== view.name) delete saveNotices[k]; });
         renderTabbar();
         switch (view.name) {
           case "today": renderToday(); break;
