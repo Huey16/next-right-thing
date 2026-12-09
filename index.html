@@ -1164,8 +1164,8 @@
           '<textarea id="nrt-feedback-text" class="input" rows="6" maxlength="5000" placeholder="Write it the way you would say it."></textarea></div>' +
           '<p class="error-text hidden" data-feedback-error role="alert">Write a few words first, then send it.</p>' +
           '<button type="button" class="btn btn-primary btn-block btn-auto" data-feedback-send>Send feedback</button>' +
-          '<p class="dim" style="margin:0.75rem 0 0;font-size:0.875rem">No email app set up? Write to: <span style="user-select:text">huey1615@gmail.com</span></p>' +
-          '<p class="dim" style="margin:0.5rem 0 0;font-size:0.875rem">Opens a draft in your email app, addressed to the developer. Nothing is sent until you tap Send there — and if you send, he\'ll see your email address. The app itself collects nothing.</p></section>';
+          '<p class="dim" style="margin:0.75rem 0 0;font-size:0.875rem">No email app set up? Write to: <span style="user-select:text">nextrightthing.support@gmail.com</span></p>' +
+          '<p class="dim" style="margin:0.5rem 0 0;font-size:0.875rem">Opens a draft in your email app, addressed to Next Right Thing support. Nothing is sent until you tap Send there — and if you send, your email address goes with it. The app itself collects nothing.</p></section>';
         app.innerHTML = html;
         wireNavButtons();
         wireShareButtons();
@@ -1181,7 +1181,7 @@
           error.classList.add("hidden");
           const subject = encodeURIComponent("NRT feedback: " + category);
           const body = encodeURIComponent(category + "\n\n" + text);
-          window.location.href = "mailto:huey1615@gmail.com?subject=" + subject + "&body=" + body;
+          window.location.href = "mailto:nextrightthing.support@gmail.com?subject=" + subject + "&body=" + body;
         });
       }
       function exportPages() {
