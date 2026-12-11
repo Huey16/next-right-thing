@@ -183,24 +183,38 @@
       .grid2 { display: grid; gap: 0.5rem; }
       @media (min-width: 640px) { .grid2 { grid-template-columns: 1fr 1fr; } }
       .hidden { display: none !important; }
+    
+      /* ---- Share + Privacy + footer (consolidation) ---- */
+      .share-card { border: 2px solid var(--accent); }
+      .share-card h3 { font-family: var(--font-book); font-size: 1.25rem; margin: 0; }
+      .share-status { font-size: 0.875rem; font-weight: 600; color: var(--accent); margin-top: 0.5rem; min-height: 1.25rem; }
+      .app-footer { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); text-align: center; }
+      .app-footer .links { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin-top: 0.75rem; }
+      .toast { position: fixed; left: 50%; bottom: calc(5.5rem + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); transform: translate(-50%, 12px); background: var(--text); color: var(--bg); font-size: 0.9375rem; font-weight: 700; padding: 0.75rem 1.25rem; border-radius: 999px; box-shadow: 0 10px 30px rgba(0,0,0,0.28); opacity: 0; pointer-events: none; transition: opacity 180ms ease, transform 180ms ease; max-width: calc(100vw - 2rem); text-align: center; z-index: 40; }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+      .privacy-wrap h1 { font-family: var(--font-book); font-size: 2.2rem; line-height: 1.1; color: var(--purple); margin: 0.4rem 0 0.4rem; }
+      .privacy-wrap .app-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin: 0; }
+      .privacy-short { background: var(--surface-alt); border-left: 5px solid var(--purple); border-radius: 0 10px 10px 0; padding: 1.1rem 1.25rem; margin: 1.5rem 0 2rem; }
+      .privacy-short p { margin: 0; line-height: 1.65; }
+      .privacy-wrap section { margin-bottom: 2rem; }
+      .privacy-wrap h2 { font-family: var(--font-book); font-size: 1.4rem; color: var(--accent); margin: 0 0 0.6rem; line-height: 1.3; }
+      .privacy-wrap p { line-height: 1.7; margin: 0 0 1rem; }
+      .privacy-wrap ul { padding-left: 1.3rem; margin: 0.25rem 0 1rem; }
+      .privacy-wrap li { margin-bottom: 0.4rem; line-height: 1.65; }
+      .privacy-wrap a { color: var(--purple); text-decoration: underline; text-underline-offset: 3px; }
+      .privacy-help { border: 2px solid var(--accent); border-radius: var(--radius); background: var(--surface); padding: 1.25rem; margin-top: 2rem; }
+      .privacy-help-links { display: grid; gap: 0.6rem; margin-top: 1rem; }
+      .privacy-help-links a { display: block; padding: 0.7rem 1rem; border: 1px solid var(--border); border-radius: 8px; color: var(--text); text-decoration: none; background: var(--surface-alt); }
+      .privacy-help-links .num { font-weight: 700; color: var(--accent); }
     </style>
-    <link rel="manifest" href="manifest.json" />
-    <meta name="theme-color" content="#7e22ce" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Next Right Thing" />
-    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
-    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
-    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
   </head>
   <body>
-    <div id="storage-banner"></div>
     <main id="app" aria-live="off"></main>
     <nav class="tabbar" aria-label="Journal sections">
       <div class="grid" id="tabbar"></div>
     </nav>
     <div id="tour-root"></div>
+    <div class="toast" id="share-toast" role="status" aria-live="polite"></div>
 
     <script>
       "use strict";
@@ -248,21 +262,19 @@
       };
 
       const WIN_GUIDELINES = [
-        "Wins only — big, small, or embarrassingly ordinary. “I got through it” qualifies.",
-        "Tell it as the win: what happened, what you did, how it ended. Skip the detail about using — no step-by-step, no graphic play-by-play. This page is proof for future-you on the next hard day.",
-        "Your wins live only on this device. Nobody else can see them — if you want someone to see one, share it with them yourself.",
-        "No medical or medication advice, no selling, no links. Never put anybody else's real name or private information in a win.",
-        "Wins with a link or a phone number in them are held back with a plain reason — reword and post again. Nothing disappears silently."
+        "Wins and encouragement only — big, small, or embarrassingly ordinary. “I got through it” qualifies.",
+        "Tell it as the win: what happened, what you did, how it ended. Skip the detail about using — no step-by-step, no graphic play-by-play. That keeps the board safe for the person having their hardest day today.",
+        "Use any name you like, or none — “Anonymous” is a complete name here. Never post anybody else's real name or personal information.",
+        "No medical or medication advice, no selling, no links. Cheer loud, judge never.",
+        "Posts with a link or a phone number in them are held back with a plain reason — reword and post again. Nothing disappears silently."
       ];
 
       const TOUR_STEPS = [
         { title: "Welcome in", body: "This is Next Right Thing — your Daily Reset journal, in app form. Sixty seconds and you'll know where everything lives. Skip anytime; nothing here is a test." },
         { title: "Today — where you start", body: "The Today tab is home base. Your Daily Page lives here — a few honest minutes in the morning, a few at night — along with your day counters and the gentle daily reminder. And right up top: who to call in a crisis. No digging, ever." },
         { title: "The Book — the whole journal", body: "Every section of the book, in the book's order: Please Read This First, your Support Circle, your Reasons, the Letters, Self Care, Keep Going. Read them, write in them, come back to them — what you write saves on this device and stays." },
-        { title: "Ask the Book — when you're stuck", body: "Got a situation and you're not sure what the next right thing is? Ask it here. It isn't AI, and nothing you type leaves your phone — your question is matched to the book's own pages, on this device. You get guidance grounded in those pages, plus one small next step you can actually do — and past answers stay saved for re-reading." },
-        { title: "Wins — proof it works", body: "The Wins page is where wins get written down — big ones, small ones, came-back-after-a-hard-day ones. They live only on this device, as proof for future-you on the next hard day. Nobody else can see them — and if you want someone to, there's a share button on every win." },
-        { title: "Private, full stop", body: "Everything you write in this journal stays on this device. No account, no server, nothing posted anywhere. If you share a win, you choose the person and the message — nothing is ever shared on its own." },
-        { title: "How saving works", body: "Everything you write is saved on this phone, in your browser — no account, no server, no cloud. You don't need to install anything for it to save; just come back the same way you opened it and your pages are here. Adding it to your home screen helps your entries stay saved: on iPhone, open this page in Safari, tap Share, then 'Add to Home Screen.' On Android, tap the menu, then 'Add to Home screen.' If you opened this link inside a text message or another app, open it in your real browser first — those in-app browsers usually can't add to the home screen." },
+        { title: "Ask — when you're stuck", body: "Got a situation and you're not sure what the next right thing is? Ask it here. You get guidance grounded in the book's own pages, plus one small next step you can actually do — and past answers stay saved for re-reading." },
+        { title: "Wins — proof it works", body: "The Wins board is where wins get posted and cheered — big ones, small ones, came-back-after-a-hard-day ones. Post under any name you like, or just read. Lurking counts." },
         { title: "More — the rest of the tools", body: "Under More: the Urge & Trigger Log, the Weekly Reset, the Milestone Tracker, and your Reminder settings — how often, what time, quiet hours, the voice it uses. This tour lives there too, if you ever want it again." }
       ];
     </script>
@@ -279,123 +291,18 @@
         return { daily: {}, sections: {}, urgeRows: [], weekly: {}, milestones: {}, ask: [], wins: [], prefs: Object.assign({}, DEFAULT_PREFS) };
       }
       let store = blankStore();
-      /* storageState: "ok" — reads and writes work; "unavailable" — this
-         browser will not let the app read or write (private window, blocked
-         storage); "load-failed" — saved pages exist but could not be read
-         or understood, so the app must never overwrite them with a blank
-         journal. A failed write never latches: every persist() tries fresh. */
-      let storageState = "ok";
-      function storageErrorReason(e) {
-        if (!e) return "unknown";
-        const name = e.name || "";
-        const code = e.code || 0;
-        if (name === "QuotaExceededError" || name === "NS_ERROR_DOM_STORAGE_QUOTA_REACHED" || code === 22 || code === 1014) return "quota";
-        if (name === "SecurityError") return "unavailable";
-        return "unknown";
-      }
-      (function loadStore() {
-        let raw = null;
-        try {
-          raw = window.localStorage.getItem(STORE_KEY);
-        } catch (e) {
-          storageState = "unavailable";
-          return;
-        }
-        if (raw == null) {
-          /* Nothing saved yet — probe writability so a browser that cannot
-             keep anything gets the calm warning up front, not at first save. */
-          try {
-            const probeKey = STORE_KEY + "-probe";
-            window.localStorage.setItem(probeKey, "1");
-            window.localStorage.removeItem(probeKey);
-          } catch (e) { storageState = "unavailable"; }
-          return;
-        }
-        try {
+      let storageOK = true;
+      try {
+        const raw = window.localStorage.getItem(STORE_KEY);
+        if (raw) {
           const parsed = JSON.parse(raw);
           store = Object.assign(blankStore(), parsed);
           store.prefs = Object.assign({}, DEFAULT_PREFS, parsed.prefs || {});
-        } catch (e) { storageState = "load-failed"; }
-      })();
-      /* Write the whole store and prove it landed: read the key back and
-         compare it exactly with what was written. Returns { ok: true } or
-         { ok: false, reason } — every caller branches on the result. */
+        }
+      } catch (e) { storageOK = false; }
       function persist() {
-        if (storageState === "load-failed") return { ok: false, reason: "unavailable" };
-        let payload;
-        try { payload = JSON.stringify(store); } catch (e) { return { ok: false, reason: "unknown" }; }
-        try {
-          window.localStorage.setItem(STORE_KEY, payload);
-        } catch (e) {
-          return { ok: false, reason: storageErrorReason(e) };
-        }
-        let back = null;
-        try {
-          back = window.localStorage.getItem(STORE_KEY);
-        } catch (e) {
-          return { ok: false, reason: "unavailable" };
-        }
-        if (back !== payload) return { ok: false, reason: "readback-mismatch" };
-        if (storageState === "unavailable") { storageState = "ok"; renderStorageBanner(); }
-        return { ok: true };
-      }
-      function renderStorageBanner() {
-        const banner = document.getElementById("storage-banner");
-        if (!banner) return;
-        if (storageState === "ok") { banner.innerHTML = ""; return; }
-        if (storageState === "load-failed") {
-          banner.innerHTML = '<div style="max-width:42rem;margin:0 auto;padding:1rem 1rem 0"><div class="card" style="border-color:var(--danger)"><p style="margin:0;font-weight:600">Your saved pages couldn\'t be read this time</p><p class="prose" style="margin-top:0.25rem">Something on this device kept the journal from opening what it saved before. New writing won\'t replace those pages — but it won\'t be kept either, so copy anything new somewhere safe, and try reopening the journal in your usual browser.</p></div></div>';
-        } else {
-          banner.innerHTML = '<div style="max-width:42rem;margin:0 auto;padding:1rem 1rem 0"><div class="card" style="border-color:var(--danger)"><p style="margin:0;font-weight:600">Saving is off in this browser</p><p class="prose" style="margin-top:0.25rem">This browser isn\'t letting the journal keep anything right now — that often happens in a private window, or when storage is blocked. You can still read and write here, but what you write won\'t be here when you come back. Copy anything you want to keep, or open this page in your usual browser window.</p></div></div>';
-        }
-      }
-      renderStorageBanner();
-
-      /* Failure wording — the book's plain voice (pack round, Dec 9, 2026). */
-      const SAVE_FAIL_TEXT = {
-        primary: "It didn't save. Your words are still here — copy them before you close this page, then try Save again.",
-        quota: "It didn't save — this browser's storage is full. Copy your entry somewhere safe, then try Save again.",
-        unavailable: "It didn't save. Your browser isn't letting this page keep anything right now. Copy your words somewhere safe, then try opening this in your usual browser."
-      };
-      function saveFailText(reason) {
-        if (reason === "quota") return SAVE_FAIL_TEXT.quota;
-        if (reason === "unavailable" || reason === "readback-mismatch") return SAVE_FAIL_TEXT.unavailable;
-        return SAVE_FAIL_TEXT.primary;
-      }
-
-      /* One-line failure notices for the instant-action surfaces (urge log,
-         Ask, wins): the change shows from memory, and the notice says plainly
-         that it did not reach the device. Cleared when you leave the page. */
-      const saveNotices = {};
-      function setSaveNotice(surface, msg) {
-        if (msg) saveNotices[surface] = msg; else delete saveNotices[surface];
-      }
-      function saveNoticeHTML(surface) {
-        return saveNotices[surface] ? '<p class="error-text" role="alert">' + esc(saveNotices[surface]) + "</p>" : "";
-      }
-
-      /* Unsaved-draft guard: while a form region holds words that have not
-         saved, closing or reloading asks first. */
-      const dirtyRegions = new Set();
-      function markRegionDirty(el) { if (el) dirtyRegions.add(el); }
-      function markRegionClean(el) { if (el) dirtyRegions.delete(el); }
-      window.addEventListener("beforeunload", (e) => {
-        if (dirtyRegions.size === 0) return;
-        e.preventDefault();
-        e.returnValue = "";
-      });
-
-      function copyTextWithFallback(text, statusEl) {
-        const show = (msg) => { if (statusEl) { statusEl.textContent = msg; statusEl.classList.remove("hidden"); } };
-        if (!text || !String(text).trim()) { show("Nothing to copy yet — write your words first."); return; }
-        if (navigator.clipboard && window.isSecureContext) {
-          navigator.clipboard.writeText(String(text)).then(
-            () => show("Copied — paste it somewhere safe."),
-            () => show("Copy didn't work here — select your words on the page and copy them by hand.")
-          );
-        } else {
-          show("Select your words on the page and copy them by hand — then paste them somewhere safe.");
-        }
+        if (!storageOK) return;
+        try { window.localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { storageOK = false; }
       }
       function tourSeen() {
         try { return window.localStorage.getItem(TOUR_SEEN_KEY) === "1"; }
@@ -467,55 +374,7 @@
       function saveBarHTML(label) {
         return '<div style="margin-top:1.5rem"><button type="button" class="btn btn-primary btn-block btn-auto" data-save disabled>' + esc(label || "Save this page") + '</button>' +
           '<p class="save-status hidden" data-saved role="status">Saved. It\'s on record.</p>' +
-          '<div class="hidden" data-save-fail><p class="error-text" data-save-fail-text role="alert"></p>' +
-          '<button type="button" class="btn btn-small" style="margin-top:0.5rem" data-copy-entry>Copy my entry</button>' +
-          '<p class="save-status hidden" data-copy-status role="status"></p></div>' +
           '<p class="save-note" data-unsaved>Saves on this device only.</p></div>';
-      }
-
-      /* ================= Share ================= */
-      const NRT_SHARE_URL = "https://huey16.github.io/next-right-thing/";
-      const NRT_SHARE_TEXT = "Next Right Thing — the Daily Reset: a daily journal for your recovery that stays on your own phone. Free, private, one day at a time.";
-      function shareHTML(intro) {
-        return '<div class="card" data-share-card style="margin-top:1.25rem;border-color:var(--purple)">' +
-          '<h3 class="subhead" style="padding-top:0">Share Next Right Thing</h3>' +
-          '<p class="prose" style="margin-top:0.5rem">' + esc(intro) + '</p>' +
-          '<button type="button" class="btn btn-primary btn-block btn-auto" style="margin-top:1rem" data-share-nrt>Share Next Right Thing</button>' +
-          '<p class="save-status hidden" data-share-status role="status">Link copied</p>' +
-          '<div class="field hidden" data-share-fallback style="margin:1rem 0 0"><label for="nrt-share-url">Copy this link</label>' +
-          '<input id="nrt-share-url" class="input" data-share-url readonly value="' + NRT_SHARE_URL + '" /></div></div>';
-      }
-      function wireShareButtons() {
-        app.querySelectorAll("[data-share-card]").forEach((card) => {
-          const button = card.querySelector("[data-share-nrt]");
-          const status = card.querySelector("[data-share-status]");
-          const fallback = card.querySelector("[data-share-fallback]");
-          const urlField = card.querySelector("[data-share-url]");
-          if (urlField) urlField.addEventListener("click", () => urlField.select());
-          if (!button) return;
-          button.addEventListener("click", async () => {
-            status.classList.add("hidden");
-            fallback.classList.add("hidden");
-            if (navigator.share) {
-              try {
-                await navigator.share({ title: "Next Right Thing", text: NRT_SHARE_TEXT, url: NRT_SHARE_URL });
-                return;
-              } catch (e) {
-                if (e && e.name === "AbortError") return;
-              }
-            }
-            if (navigator.clipboard && window.isSecureContext) {
-              try {
-                await navigator.clipboard.writeText(NRT_SHARE_URL);
-                status.textContent = "Link copied";
-                status.classList.remove("hidden");
-                return;
-              } catch (e) {}
-            }
-            fallback.classList.remove("hidden");
-            if (urlField) { urlField.focus(); urlField.select(); }
-          });
-        });
       }
       /* Wire a saveable form region: inputs with [data-field], a [data-save]
          button, and onSave(fields) called when the button is tapped. */
@@ -523,42 +382,20 @@
         const btn = container.querySelector("[data-save]");
         const savedMsg = container.querySelector("[data-saved]");
         const note = container.querySelector("[data-unsaved]");
-        const failBox = container.querySelector("[data-save-fail]");
-        const failText = container.querySelector("[data-save-fail-text]");
-        const copyStatus = container.querySelector("[data-copy-status]");
         if (!btn) return;
         container.addEventListener("input", (e) => {
           if (e.target.hasAttribute && e.target.hasAttribute("data-field")) {
             btn.disabled = false;
-            markRegionDirty(container);
             if (savedMsg) savedMsg.classList.add("hidden");
-            if (failBox) failBox.classList.add("hidden");
             if (note) note.textContent = "Unsaved changes on this page.";
           }
         });
-        const copyBtn = container.querySelector("[data-copy-entry]");
-        if (copyBtn) copyBtn.addEventListener("click", () => {
-          const fields = collectFields(container);
-          const text = Object.keys(fields).map((k) => fields[k]).filter((v) => String(v || "").trim() !== "").join("\n\n");
-          copyTextWithFallback(text, copyStatus);
-        });
         btn.addEventListener("click", () => {
           onSave(collectFields(container));
-          const res = persist();
-          if (res.ok) {
-            markRegionClean(container);
-            btn.disabled = true;
-            if (failBox) failBox.classList.add("hidden");
-            if (savedMsg) savedMsg.classList.remove("hidden");
-            if (note) note.textContent = "Saves on this device only.";
-          } else {
-            markRegionDirty(container);
-            btn.disabled = false;
-            if (savedMsg) savedMsg.classList.add("hidden");
-            if (failText) failText.textContent = saveFailText(res.reason);
-            if (failBox) failBox.classList.remove("hidden");
-            if (note) note.textContent = "Not saved yet — your words are still on this page.";
-          }
+          persist();
+          btn.disabled = true;
+          if (savedMsg) savedMsg.classList.remove("hidden");
+          if (note) note.textContent = "Saves on this device only.";
         });
       }
 
@@ -661,6 +498,7 @@
           '<div class="cell"><div class="num">' + s.longestStreak + '</div><div class="lbl">longest run</div></div>' +
           "</div></div>";
         html += crisisFrontHTML();
+        html += shareCardHTML();
         if (date === today) html += reminderCardHTML();
         html += '<div class="date-nav">' +
           '<button type="button" class="btn" data-day="-1" aria-label="Previous day">←</button>' +
@@ -675,8 +513,7 @@
           '<h3 class="subhead">MORNING — set the day</h3><div style="margin-top:0.75rem">' + fieldsGroupHTML(BOOK.DAILY_MORNING_FIELDS, fields) + "</div>" +
           '<h3 class="subhead" style="margin-top:2rem">EVENING — close the day</h3><div style="margin-top:0.75rem">' + fieldsGroupHTML(BOOK.DAILY_EVENING_FIELDS, fields) + "</div>" +
           '<p class="dim" style="margin-top:1.5rem;font-style:italic;font-size:0.875rem">That\'s a day. Whatever else it was, it\'s written down and done. Turn the page.</p>' +
-          saveBarHTML("Save this day") + "</div>" +
-          shareHTML("If this page helped, pass it along to someone who could use a steady place to land tomorrow.");
+          saveBarHTML("Save this day") + "</div>" + appFooterHTML();
         app.innerHTML = html;
         app.querySelectorAll("[data-day]").forEach((b) => b.addEventListener("click", () => {
           const v = b.getAttribute("data-day");
@@ -686,7 +523,6 @@
         const pick = app.querySelector("[data-datepick]");
         pick.addEventListener("change", () => { if (pick.value) { currentDate = pick.value; render(); } });
         wireNavButtons();
-        wireShareButtons();
         wireSaveable(document.getElementById("daily-form"), (f) => { store.daily[date] = f; });
       }
 
@@ -785,7 +621,6 @@
           fieldHTML({ key: "howEnded", label: "How it ended", kind: "area", rows: 2 }, "") +
           '<p class="error-text hidden" data-urge-error role="alert"></p>' +
           '<button type="button" class="btn btn-primary btn-block btn-auto" data-add-row>Add this row</button></div></div>';
-        html += saveNoticeHTML("log");
         html += '<h3 class="subhead" style="margin-top:2rem">The map so far</h3>';
         if (store.urgeRows.length === 0) {
           html += '<p class="dim" style="padding:1.5rem 0">No rows yet. Every row you complete is an urge you outlasted — and evidence you can use next time.</p>';
@@ -832,8 +667,7 @@
             return;
           }
           store.urgeRows.unshift({ id: uid(), whenWhere: f.whenWhere.trim(), happening: f.happening.trim(), intensity: f.intensity || "", whatIDid: f.whatIDid.trim(), howEnded: f.howEnded.trim() });
-          const res = persist();
-          setSaveNotice("log", res.ok ? "" : "That row didn't save to this device. It's still on screen for now — copy it somewhere safe before you close this page.");
+          persist();
           render();
         });
         app.querySelectorAll("[data-confirm-del]").forEach((b) => b.addEventListener("click", () => { logConfirmDelete = b.getAttribute("data-confirm-del"); render(); }));
@@ -841,8 +675,7 @@
         app.querySelectorAll("[data-del-row]").forEach((b) => b.addEventListener("click", () => {
           store.urgeRows = store.urgeRows.filter((r) => r.id !== b.getAttribute("data-del-row"));
           logConfirmDelete = null;
-          const res = persist();
-          setSaveNotice("log", res.ok ? "" : "That delete didn't save to this device — the row may be back when you reopen the page.");
+          persist();
           render();
         }));
         wireSaveable(document.getElementById("log-refl"), (f) => { store.sections["urge-log-reflections"] = f; });
@@ -898,10 +731,7 @@
           '<div class="field" style="margin-bottom:0"><label>Date reached</label><input type="date" class="input" data-ms-date value="' + esc(saved.reachedDate || "") + '" /></div>' +
           '<div class="field" style="margin-bottom:0"><label>My answer, while it\'s fresh</label><input type="text" class="input" data-ms-note maxlength="20000" value="' + esc(saved.note || "") + '" /></div></div>';
         html += '<div style="margin-top:0.75rem;display:flex;align-items:center;gap:0.75rem"><button type="button" class="btn" data-ms-save disabled>Save milestone</button>' +
-          '<span class="save-status hidden" data-ms-saved role="status">Saved.</span></div>' +
-          '<div class="hidden" data-ms-fail><p class="error-text" data-ms-fail-text role="alert"></p>' +
-          '<button type="button" class="btn btn-small" style="margin-top:0.5rem" data-ms-copy>Copy my entry</button>' +
-          '<p class="save-status hidden" data-ms-copy-status role="status"></p></div></div>';
+          '<span class="save-status hidden" data-ms-saved role="status">Saved.</span></div></div>';
         return html;
       }
       function renderMilestones() {
@@ -931,9 +761,7 @@
           const labelEl = card.querySelector("[data-ms-label]");
           const saveBtn = card.querySelector("[data-ms-save]");
           const savedMsg = card.querySelector("[data-ms-saved]");
-          const failBox = card.querySelector("[data-ms-fail]");
-          const failText = card.querySelector("[data-ms-fail-text]");
-          const markDirty = () => { saveBtn.disabled = false; savedMsg.classList.add("hidden"); failBox.classList.add("hidden"); markRegionDirty(card); };
+          const markDirty = () => { saveBtn.disabled = false; savedMsg.classList.add("hidden"); };
           check.addEventListener("change", () => { dateEl.value = check.checked ? todayKey() : ""; markDirty(); });
           dateEl.addEventListener("input", () => { check.checked = dateEl.value !== ""; markDirty(); });
           noteEl.addEventListener("input", markDirty);
@@ -944,27 +772,9 @@
               reachedDate: dateEl.value || "",
               note: noteEl.value.trim()
             };
-            const res = persist();
-            if (res.ok) {
-              markRegionClean(card);
-              saveBtn.disabled = true;
-              failBox.classList.add("hidden");
-              savedMsg.classList.remove("hidden");
-            } else {
-              markRegionDirty(card);
-              saveBtn.disabled = false;
-              savedMsg.classList.add("hidden");
-              failText.textContent = saveFailText(res.reason);
-              failBox.classList.remove("hidden");
-            }
-          });
-          const copyBtn = card.querySelector("[data-ms-copy]");
-          if (copyBtn) copyBtn.addEventListener("click", () => {
-            const parts = [];
-            if (labelEl && labelEl.value.trim()) parts.push(labelEl.value.trim());
-            if (dateEl.value) parts.push("Reached " + dateEl.value);
-            if (noteEl.value.trim()) parts.push(noteEl.value.trim());
-            copyTextWithFallback(parts.join("\n"), card.querySelector("[data-ms-copy-status]"));
+            persist();
+            saveBtn.disabled = true;
+            savedMsg.classList.remove("hidden");
           });
         });
         wireSaveable(document.getElementById("ms-extra"), (f) => { store.sections["milestones-extra"] = f; });
@@ -1023,7 +833,6 @@
         }
       ];
       const ASK_DEFAULT = {
-        fallback: true,
         answer: "The whole book fits in five words: do the next right thing. It's said a lot because it holds up everywhere. You can't undo the last thing, and you can't live next year today — but the next right thing is always right in front of you, and it's always a size you can actually pick up.\n\nSo shrink the situation down to that one question: what's the next right thing here? Not the whole answer. Just the next step, done right — make the call, drink the water, tell the truth, go to the meeting, say the apology, eat something, rest. Then do it again. That's the whole secret, and it's not really a secret: next right things stack.",
         nextStep: "Write your answer to “right now, the next right thing is…” on the Do the Next Right Thing page — then do that one thing.",
         pages: ["Do the Next Right Thing", "Keep It Simple — Your Path Is Yours"]
@@ -1037,7 +846,7 @@
       }
       function askAnswerHTML(entry) {
         const paras = entry.answer.split(/\n{2,}/).map((p) => '<p class="prose">' + esc(p) + "</p>").join("");
-        let html = '<div class="card"><p style="margin:0;font-weight:600">“' + esc(entry.question) + '”</p>' + (entry.fallback ? '<p class="prose" style="margin-top:0.5rem">No single passage in the book is aimed at those exact words — so here is the one it aims at everything:</p>' : "") + '<div class="stack" style="margin-top:0.75rem">' + paras + "</div>";
+        let html = '<div class="card"><p style="margin:0;font-weight:600">“' + esc(entry.question) + '”</p><div class="stack" style="margin-top:0.75rem">' + paras + "</div>";
         if (entry.nextStep) {
           html += '<div class="ask-next"><p class="k">The next right thing — small enough to pick up now</p><p style="margin:0.25rem 0 0;font-weight:600">' + esc(entry.nextStep) + "</p></div>";
         }
@@ -1049,16 +858,13 @@
       let askLatestId = null;
       let askConfirmDelete = null;
       function renderAsk() {
-        let html = sectionHeadingHTML("Ask the Book", "how do I do the next right thing here?") +
-          '<p class="prose" style="margin-top:0.75rem"><strong>Not AI.</strong> Your question is matched to passages from the book, on this device. Nothing you type leaves your phone.</p>' +
-          '<p class="prose" style="margin-top:0.75rem">No one sees what you type here, and no one replies — the answers come from the book, on this device. The matching works by keywords, so it can miss what you mean; when it does, the Book tab holds the whole text.</p>' +
+        let html = sectionHeadingHTML("Ask", "how do I do the next right thing here?") +
           '<p class="prose" style="margin-top:0.75rem">Bring the situation — the urge, the conversation you\'re dreading, the day that went sideways. You\'ll get an answer in the book\'s own way of seeing it: plain-spoken, no judgment, and always ending at one next right thing small enough to actually pick up. Read first, ask when you\'re ready — past answers stay below, yours to re-read on the next hard day.</p>' +
           '<div style="margin-top:1.25rem"><label for="ask-q" style="display:block;font-size:0.875rem;font-weight:600">What\'s the situation?</label>' +
           '<textarea id="ask-q" class="input" rows="4" maxlength="2000" placeholder="Say it the way you\'d say it to somebody on your bench…"></textarea>' +
           '<p class="error-text hidden" data-ask-error role="alert"></p>' +
-          '<button type="button" class="btn btn-primary btn-block btn-auto" style="margin-top:0.75rem" data-ask-submit>Ask the Book</button>' +
-          '<p class="dim" style="margin-top:0.5rem;font-size:0.75rem">Guidance matched from the book\'s own text, on this device — not AI, not medical advice, and not a person. For the real thing, your Support Circle is in the Book.</p></div>';
-        html += saveNoticeHTML("ask");
+          '<button type="button" class="btn btn-primary btn-block btn-auto" style="margin-top:0.75rem" data-ask-submit>Ask</button>' +
+          '<p class="dim" style="margin-top:0.5rem;font-size:0.75rem">Guidance from the book\'s ideas — not medical advice, and not a person. For the real thing, your Support Circle is in the Book.</p></div>';
         const latest = askLatestId ? store.ask.find((e) => e.id === askLatestId) : null;
         if (latest) {
           html += '<h3 class="subhead" style="margin-top:1.5rem">The answer, in the book\'s voice</h3><div style="margin-top:0.5rem">' + askAnswerHTML(latest) + "</div>";
@@ -1078,7 +884,7 @@
             return "<li>" + askAnswerHTML(entry) + '<div style="margin-top:0.375rem;display:flex;justify-content:flex-end">' + del + "</div></li>";
           }).join("") + "</ul>";
         }
-        html += '<div style="margin-top:2.5rem"><p style="margin:0 0 0.5rem;font-size:0.875rem;font-weight:600">If the situation is a crisis, skip the question and use these:</p>' + crisisBlockHTML() + '<p class="dim" style="margin-top:0.75rem;font-size:0.875rem">This app is not monitored, and the support email is not emergency help. If you might act on an urge to harm yourself, call or text 988 now — or call 911 if anyone is in immediate danger.</p></div>';
+        html += '<div style="margin-top:2.5rem"><p style="margin:0 0 0.5rem;font-size:0.875rem;font-weight:600">If the situation is a crisis, skip the question and use these:</p>' + crisisBlockHTML() + "</div>";
         app.innerHTML = html;
         const ta = document.getElementById("ask-q");
         app.querySelector("[data-ask-submit]").addEventListener("click", () => {
@@ -1090,11 +896,10 @@
             return;
           }
           const g = askGuidance(q);
-          const entry = { id: uid(), question: q, answer: g.answer, nextStep: g.nextStep, bookPages: g.pages, fallback: !!g.fallback, createdAt: new Date().toISOString() };
+          const entry = { id: uid(), question: q, answer: g.answer, nextStep: g.nextStep, bookPages: g.pages, createdAt: new Date().toISOString() };
           store.ask.unshift(entry);
           askLatestId = entry.id;
-          const res = persist();
-          setSaveNotice("ask", res.ok ? "" : "That answer didn't save to this device. It's still on screen below — copy it somewhere safe before you close this page.");
+          persist();
           render();
           window.scrollTo(0, 0);
         });
@@ -1103,49 +908,29 @@
         app.querySelectorAll("[data-ask-del]").forEach((b) => b.addEventListener("click", () => {
           store.ask = store.ask.filter((e) => e.id !== b.getAttribute("data-ask-del"));
           askConfirmDelete = null;
-          const res = persist();
-          setSaveNotice("ask", res.ok ? "" : "That delete didn't save to this device — the answer may be back when you reopen the page.");
+          persist();
           render();
         }));
       }
 
-      /* ================= My wins (lives on this device) ================= */
+      /* ================= Wins board (lives on this device) ================= */
       let winConfirmDelete = null;
-      let winShareId = null;
-      const WIN_SHARE_FOOTER = "\n\nShared from Next Right Thing — https://huey16.github.io/next-right-thing/";
-      const WIN_SHARE_NOTE = "Had a win today and wanted to share it with you. No need to fix anything, just wanted someone to know.";
-      function winSharePanelHTML(post) {
-        const text = post.title + "\n" + post.body + WIN_SHARE_FOOTER;
-        return '<div class="card" data-win-share-panel style="margin-top:0.75rem;border-color:var(--purple)">' +
-          '<h4 class="subhead" style="padding-top:0">Share this win</h4>' +
-          '<p class="prose" style="margin-top:0.5rem">This leaves your phone and goes only to the people you choose.</p>' +
-          '<div class="field" style="margin-top:0.75rem"><label for="win-share-text">Exactly what will be sent — edit it if you like</label>' +
-          '<textarea id="win-share-text" class="input" rows="6" data-win-share-text>' + esc(text) + '</textarea></div>' +
-          '<p class="hint">Check for names or places before you send. Once shared, the person who gets it can save or forward it — that part happens outside this app.</p>' +
-          '<button type="button" class="btn btn-small" style="border:none;padding-left:0;color:var(--accent)" data-win-share-addnote>Add a note for the person</button>' +
-          '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.75rem">' +
-          '<button type="button" class="btn btn-primary" data-win-share-send>Share…</button>' +
-          '<button type="button" class="btn" data-win-share-copy>Copy this win</button>' +
-          '<button type="button" class="btn" data-win-share-cancel>Cancel</button></div>' +
-          '<p class="save-status hidden" data-win-share-status role="status"></p></div>';
-      }
       function renderWins() {
         let html = sectionHeadingHTML("Wins", "proof it works") +
-          '<p class="prose" style="margin-top:0.75rem">Where wins get written down — big ones, small ones, came-back-after-a-hard-day ones. Post a win for future-you to find on the next hard day.</p>' +
-          '<p class="prose" style="margin-top:0.5rem"><strong>Only on this device. Other people can\'t see these wins.</strong></p>' +
-          saveNoticeHTML("wins") +
-          '<h3 class="subhead" style="margin-top:1.5rem">The guidelines — how wins work here</h3>' +
+          '<p class="prose" style="margin-top:0.75rem">Where wins get written down and cheered — big ones, small ones, came-back-after-a-hard-day ones. In this public edition the board lives on your device: post a win for future-you to find on the next hard day. Lurking counts, too — reading is a complete way to use this page.</p>' +
+          '<h3 class="subhead" style="margin-top:1.5rem">The guidelines — the deal that keeps this board safe</h3>' +
           '<ul class="disc" style="margin-top:0.5rem">' + WIN_GUIDELINES.map((g) => "<li>" + esc(g) + "</li>").join("") + "</ul>";
         html += '<div class="card" style="margin-top:1.25rem"><h3 class="subhead" style="padding-top:0">Post a win</h3><div id="win-form" style="margin-top:0.75rem">' +
+          fieldHTML({ key: "displayName", label: "Your name on the board — any name you like", hint: "Leave it blank and you're “Anonymous.” That's a complete name here." }, "") +
           fieldHTML({ key: "title", label: "The win, in a line" }, "") +
           fieldHTML({ key: "body", label: "Tell it as the win — what happened, what you did, how it ended", kind: "area", rows: 4 }, "") +
           '<label class="checkrow" style="cursor:pointer"><span style="font-size:0.9375rem">I\'ve read the guidelines above — this is a win, told as a win, with nobody else\'s private information in it.</span>' +
           '<input type="checkbox" id="win-agree" /></label>' +
           '<p class="error-text hidden" data-win-error role="alert"></p>' +
           '<button type="button" class="btn btn-primary btn-block btn-auto" data-win-post>Post this win</button></div></div>';
-        html += '<h3 class="font-book" style="margin-top:2rem;font-size:1.125rem;font-weight:700">My wins</h3>';
+        html += '<h3 class="font-book" style="margin-top:2rem;font-size:1.125rem;font-weight:700">The board</h3>';
         if (store.wins.length === 0) {
-          html += '<p class="dim" style="padding:1.5rem 0">No wins yet. The first one sets the tone — and “I got through it” qualifies.</p>';
+          html += '<p class="dim" style="padding:1.5rem 0">No wins on the board yet. The first one sets the tone — and “I got through it” qualifies.</p>';
         } else {
           html += '<ul class="plain" style="margin-top:0.75rem">' + store.wins.map((post) => {
             let del;
@@ -1156,12 +941,10 @@
             }
             return '<li class="card"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:0.75rem"><div>' +
               '<p class="font-book" style="margin:0;font-size:1.125rem;font-weight:700">' + esc(post.title) + "</p>" +
-              '<p class="dim" style="margin:0;font-size:0.75rem">' +
+              '<p class="dim" style="margin:0;font-size:0.75rem">' + esc(post.displayName || "Anonymous") + " · " +
               new Date(post.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + "</p></div>" + del + "</div>" +
               '<p class="prose" style="margin-top:0.5rem">' + esc(post.body) + "</p>" +
-              '<div style="margin-top:0.75rem;display:flex;gap:0.5rem;flex-wrap:wrap"><button type="button" class="btn btn-small" data-cheer="' + post.id + '">Cheer · ' + (post.cheers || 0) + '</button>' +
-              '<button type="button" class="btn btn-small" data-win-share="' + post.id + '">Share this win</button></div>' +
-              (winShareId === post.id ? winSharePanelHTML(post) : "") + "</li>";
+              '<div style="margin-top:0.75rem"><button type="button" class="btn btn-small" data-cheer="' + post.id + '">Cheer · ' + (post.cheers || 0) + "</button></div></li>";
           }).join("") + "</ul>";
         }
         app.innerHTML = html;
@@ -1170,73 +953,27 @@
           const err = form.querySelector("[data-win-error]");
           const showErr = (msg) => { err.textContent = msg; err.classList.remove("hidden"); };
           const f = collectFields(form);
-          if (!document.getElementById("win-agree").checked) { showErr("Check the guidelines box first — wins only, told as wins."); return; }
+          if (!document.getElementById("win-agree").checked) { showErr("Check the guidelines box first — that's the deal that keeps this board safe."); return; }
           if (!f.title.trim() && !f.body.trim()) { showErr("Write the win first — even one honest line counts."); return; }
           const combined = f.title + " " + f.body;
           if (/(https?:|www\.)/i.test(combined) || /\b\d{3}[-. ]\d{3}[-. ]\d{4}\b/.test(combined)) {
-            showErr("This one looks like it has a link or a phone number in it — wins stay clean by keeping those out. Reword it and post again.");
+            showErr("This one looks like it has a link or a phone number in it — the board stays safe by keeping those out. Reword it and post again.");
             return;
           }
-          store.wins.unshift({ id: uid(), title: f.title.trim() || "A win", body: f.body.trim(), cheers: 0, createdAt: new Date().toISOString() });
-          const res = persist();
-          setSaveNotice("wins", res.ok ? "" : "That win didn't save to this device. It's still on screen below for now — copy it somewhere safe before you close this page.");
+          store.wins.unshift({ id: uid(), displayName: f.displayName.trim(), title: f.title.trim() || "A win", body: f.body.trim(), cheers: 0, createdAt: new Date().toISOString() });
+          persist();
           render();
         });
         app.querySelectorAll("[data-cheer]").forEach((b) => b.addEventListener("click", () => {
           const post = store.wins.find((w) => w.id === b.getAttribute("data-cheer"));
-          if (post) {
-            post.cheers = (post.cheers || 0) + 1;
-            const res = persist();
-            if (res.ok) {
-              b.textContent = "Cheer · " + post.cheers;
-              if (saveNotices.wins) { delete saveNotices.wins; render(); }
-            } else {
-              setSaveNotice("wins", "That cheer didn't save to this device — the count is showing for now, but it won't be here when you come back.");
-              render();
-            }
-          }
+          if (post) { post.cheers = (post.cheers || 0) + 1; persist(); b.textContent = "Cheer · " + post.cheers; }
         }));
-        app.querySelectorAll("[data-win-share]").forEach((b) => b.addEventListener("click", () => {
-          winShareId = winShareId === b.getAttribute("data-win-share") ? null : b.getAttribute("data-win-share");
-          render();
-        }));
-        const sharePanel = app.querySelector("[data-win-share-panel]");
-        if (sharePanel) {
-          const textBox = sharePanel.querySelector("[data-win-share-text]");
-          const status = sharePanel.querySelector("[data-win-share-status]");
-          const showStatus = (msg) => { status.textContent = msg; status.classList.remove("hidden"); };
-          const copyText = async () => {
-            if (navigator.clipboard && window.isSecureContext) {
-              try { await navigator.clipboard.writeText(textBox.value); return true; } catch (e) {}
-            }
-            return false;
-          };
-          sharePanel.querySelector("[data-win-share-addnote]").addEventListener("click", () => {
-            if (!textBox.value.includes(WIN_SHARE_NOTE)) { textBox.value = textBox.value.replace(/\s+$/, "") + "\n\n" + WIN_SHARE_NOTE; }
-            textBox.focus();
-          });
-          sharePanel.querySelector("[data-win-share-copy]").addEventListener("click", async () => {
-            if (await copyText()) { showStatus("Copied — paste it wherever you like."); }
-            else { textBox.focus(); textBox.select(); showStatus("Copy the text above and paste it wherever you like."); }
-          });
-          sharePanel.querySelector("[data-win-share-send]").addEventListener("click", async () => {
-            status.classList.add("hidden");
-            if (navigator.share) {
-              try { await navigator.share({ title: "My win", text: textBox.value }); winShareId = null; render(); return; }
-              catch (e) { if (e && e.name === "AbortError") return; }
-            }
-            if (await copyText()) { showStatus("Copied — paste it wherever you like."); }
-            else { textBox.focus(); textBox.select(); showStatus("Copy the text above and paste it wherever you like."); }
-          });
-          sharePanel.querySelector("[data-win-share-cancel]").addEventListener("click", () => { winShareId = null; render(); });
-        }
         app.querySelectorAll("[data-win-confirm]").forEach((b) => b.addEventListener("click", () => { winConfirmDelete = b.getAttribute("data-win-confirm"); render(); }));
         app.querySelectorAll("[data-win-keep]").forEach((b) => b.addEventListener("click", () => { winConfirmDelete = null; render(); }));
         app.querySelectorAll("[data-win-del]").forEach((b) => b.addEventListener("click", () => {
           store.wins = store.wins.filter((w) => w.id !== b.getAttribute("data-win-del"));
           winConfirmDelete = null;
-          const res = persist();
-          setSaveNotice("wins", res.ok ? "" : "That delete didn't save to this device — the win may be back when you reopen the page.");
+          persist();
           render();
         }));
       }
@@ -1270,10 +1007,7 @@
             '<label class="card radiorow"><input type="radio" name="rem-tone" data-tone="' + v + '"' + (p.tone === v ? " checked" : "") + ' /><span>' + l + "</span></label>"
           ).join("") + "</div></fieldset>" +
           '<button type="button" class="btn btn-primary btn-block btn-auto" data-rem-save disabled>Save reminder settings</button>' +
-          '<p class="save-status hidden" data-rem-saved role="status">Saved. Your reminders run your way now.</p>' +
-          '<div class="hidden" data-rem-fail><p class="error-text" data-rem-fail-text role="alert"></p>' +
-          '<button type="button" class="btn btn-small" style="margin-top:0.5rem" data-rem-copy>Copy my settings</button>' +
-          '<p class="save-status hidden" data-rem-copy-status role="status"></p></div></div>';
+          '<p class="save-status hidden" data-rem-saved role="status">Saved. Your reminders run your way now.</p></div>';
         html += '<div class="card" style="margin-top:1.25rem"><button type="button" class="btn btn-small" style="border:none;padding-left:0;color:var(--accent)" data-lib-toggle aria-expanded="' + showLibrary + '">' + (showLibrary ? "Hide" : "See") + " the message library</button>" +
           '<p class="dim" style="margin:0.25rem 0 0;font-size:0.875rem">Every message that can show up, in all three voices. The rotation works through a voice\'s whole list before any message repeats — and reshuffles each new round, so it never settles into the same recycled lines.</p>';
         if (showLibrary) {
@@ -1287,40 +1021,23 @@
         const form = document.getElementById("rem-form");
         const saveBtn = form.querySelector("[data-rem-save]");
         const savedMsg = form.querySelector("[data-rem-saved]");
-        const failBox = form.querySelector("[data-rem-fail]");
-        const failText = form.querySelector("[data-rem-fail-text]");
         const draft = Object.assign({}, p);
-        const markRemDirty = () => { saveBtn.disabled = false; savedMsg.classList.add("hidden"); failBox.classList.add("hidden"); markRegionDirty(form); };
         form.querySelectorAll("[data-pref]").forEach((el) => {
           el.addEventListener("change", () => {
             const k = el.getAttribute("data-pref");
             draft[k] = el.type === "checkbox" ? el.checked : el.value;
-            markRemDirty();
+            saveBtn.disabled = false;
+            savedMsg.classList.add("hidden");
           });
         });
         form.querySelectorAll("[data-tone]").forEach((el) => {
-          el.addEventListener("change", () => { draft.tone = el.getAttribute("data-tone"); markRemDirty(); });
+          el.addEventListener("change", () => { draft.tone = el.getAttribute("data-tone"); saveBtn.disabled = false; savedMsg.classList.add("hidden"); });
         });
         saveBtn.addEventListener("click", () => {
           store.prefs = draft;
-          const res = persist();
-          if (res.ok) {
-            markRegionClean(form);
-            saveBtn.disabled = true;
-            failBox.classList.add("hidden");
-            savedMsg.classList.remove("hidden");
-          } else {
-            markRegionDirty(form);
-            saveBtn.disabled = false;
-            savedMsg.classList.add("hidden");
-            failText.textContent = saveFailText(res.reason);
-            failBox.classList.remove("hidden");
-          }
-        });
-        const remCopyBtn = form.querySelector("[data-rem-copy]");
-        if (remCopyBtn) remCopyBtn.addEventListener("click", () => {
-          const text = "My reminder settings — on: " + (draft.enabled ? "yes" : "no") + "; how often: " + draft.frequency + "; set for: " + draft.timeOfDay + "; quiet hours: " + draft.quietStart + " to " + draft.quietEnd + "; voice: " + draft.tone;
-          copyTextWithFallback(text, form.querySelector("[data-rem-copy-status]"));
+          persist();
+          saveBtn.disabled = true;
+          savedMsg.classList.remove("hidden");
         });
         const libBtn = app.querySelector("[data-lib-toggle]");
         if (libBtn) libBtn.addEventListener("click", () => { showLibrary = !showLibrary; render(); });
@@ -1338,51 +1055,14 @@
           '<ul class="plain" style="margin-top:1rem">' +
           items.map((i) => '<li><button type="button" class="list-btn" data-nav="' + i.name + '"><span class="t" style="font-size:1.125rem">' + esc(i.title) + '</span><span class="b">' + esc(i.blurb) + "</span></button></li>").join("") +
           '<li><button type="button" class="list-btn" data-tour><span class="t" style="font-size:1.125rem">Take the tour</span><span class="b">The one-minute walk-through of where everything lives — run it again anytime.</span></button></li>' +
+          '<li><button type="button" class="list-btn" data-share><span class="t" style="font-size:1.125rem">Share Next Right Thing</span><span class="b">Send the free public app to someone who could use it — opens your share sheet, or copies the link.</span></button></li>' +
+          '<li><a class="list-btn" href="privacy" data-nav-link="privacy" style="text-decoration:none"><span class="t" style="font-size:1.125rem">Privacy Policy</span><span class="b">Everything you write stays on your device. Read the full policy.</span></a></li>' +
           '<li><button type="button" class="list-btn" data-export><span class="t" style="font-size:1.125rem">Download a copy of your pages</span><span class="b">Everything you\'ve written here lives on this device. Take a copy with you — one file, yours to keep.</span></button></li>' +
-          "</ul>" +
-          shareHTML("Know someone who could use one steady page a day? Pass the link along — no account, just the journal on their own phone.") +
-          '<section class="card" id="nrt-how-saving" style="margin-top:1.25rem" aria-labelledby="nrt-saving-title">' +
-          '<h3 id="nrt-saving-title" class="subhead" style="padding-top:0">How saving works</h3>' +
-          '<p class="prose" style="margin-top:0.5rem">Everything you write is saved on this phone, in your browser — no account, no server, no cloud. You don\'t need to install anything for it to save; just come back the same way you opened it and your pages are here.</p>' +
-          '<p class="prose" style="margin-top:0.5rem">Adding it to your home screen helps your entries stay saved. On iPhone: open this page in Safari, tap Share, then "Add to Home Screen." On Android: tap the menu, then "Add to Home screen." If you opened this link inside a text message or another app, open it in your real browser first — those in-app browsers usually can\'t add to the home screen.</p>' +
-          '<p class="prose" style="margin-top:0.5rem">If you clear your browser data or switch phones, your entries don\'t move with you — "Download a copy of your pages" above keeps a copy in your hands.</p></section>' +
-          '<section class="card" style="margin-top:1.25rem" aria-labelledby="nrt-feedback-title">' +
-          '<h3 id="nrt-feedback-title" class="subhead" style="padding-top:0">Send feedback</h3>' +
-          '<p class="prose" style="margin-top:0.5rem">What is helping? What feels unclear? Your notes shape what gets sturdier, clearer, and easier to use.</p>' +
-          '<fieldset style="border:none;margin:1rem 0 0;padding:0"><legend style="font-size:0.875rem;font-weight:600;padding:0">Choose one</legend><div class="stack-sm" style="margin-top:0.5rem">' +
-          [["What helped", true], ["What's confusing", false], ["What's broken", false], ["An idea", false]].map(([label, checked]) =>
-            '<label class="radiorow"><input type="radio" name="nrt-feedback-category" value="' + esc(label) + '"' + (checked ? " checked" : "") + ' /><span>' + esc(label) + "</span></label>"
-          ).join("") + "</div></fieldset>" +
-          '<div class="field" style="margin-top:1rem"><label for="nrt-feedback-text">Your feedback</label>' +
-          '<p class="hint">Please don\'t include personal or health details you want kept private.</p>' +
-          '<textarea id="nrt-feedback-text" class="input" rows="6" maxlength="5000" placeholder="Write it the way you would say it."></textarea></div>' +
-          '<p class="error-text hidden" data-feedback-error role="alert">Write a few words first, then send it.</p>' +
-          '<button type="button" class="btn btn-primary btn-block btn-auto" data-feedback-send>Send feedback</button>' +
-          '<p class="dim" style="margin:0.75rem 0 0;font-size:0.875rem">No email app set up? Write to: <span style="user-select:text">nextrightthing.support@gmail.com</span></p>' +
-          '<p class="dim" style="margin:0.5rem 0 0;font-size:0.875rem">Opens a draft in your email app, addressed to Next Right Thing support. Nothing is sent until you tap Send there — and if you send, your email address goes with it. The app itself collects nothing.</p></section>';
-        html += '<section class="card" style="margin-top:1.25rem" aria-labelledby="nrt-terms-title">' +
-          '<h3 id="nrt-terms-title" class="subhead" style="padding-top:0">Terms of use</h3>' +
-          '<p class="prose" style="margin-top:0.5rem">This journal is a personal tool for reflection and recovery support, offered free and as is. It is not medical advice, not treatment, and not a substitute for professional care.</p>' +
-          '<p class="prose" style="margin-top:0.5rem">It is not monitored, and it is not emergency help. No one sees what you write or what you ask, and no one can respond through the app. In a crisis, call or text 988 (U.S.), or call 911.</p>' +
-          '<p class="prose" style="margin-top:0.5rem">The book\'s words and prompts belong to the author; everything you write belongs to you. If you share a win, you choose what leaves your phone — check it for names or places first. The journal comes without guarantees; using it is your choice.</p>' +
-          '<p class="prose" style="margin-top:0.5rem">These terms may change as the journal grows — the version on this page is the current one. Questions: <span style="user-select:text">nextrightthing.support@gmail.com</span></p></section>';
+          "</ul>" + appFooterHTML();
         app.innerHTML = html;
         wireNavButtons();
-        wireShareButtons();
         app.querySelector("[data-tour]").addEventListener("click", () => openTour());
         app.querySelector("[data-export]").addEventListener("click", exportPages);
-        app.querySelector("[data-feedback-send]").addEventListener("click", () => {
-          const selected = app.querySelector('input[name="nrt-feedback-category"]:checked');
-          const category = selected ? selected.value : "What helped";
-          const textEl = document.getElementById("nrt-feedback-text");
-          const error = app.querySelector("[data-feedback-error]");
-          const text = textEl.value.trim();
-          if (!text) { error.classList.remove("hidden"); textEl.focus(); return; }
-          error.classList.add("hidden");
-          const subject = encodeURIComponent("NRT feedback: " + category);
-          const body = encodeURIComponent(category + "\n\n" + text);
-          window.location.href = "mailto:nextrightthing.support@gmail.com?subject=" + subject + "&body=" + body;
-        });
       }
       function exportPages() {
         const lines = [];
@@ -1439,12 +1119,12 @@
           lines.push("");
         }
         if (store.ask.length) {
-          lines.push("== ASK THE BOOK ==");
+          lines.push("== ASK ==");
           store.ask.forEach((e) => { lines.push("Q: " + e.question + "\n" + e.answer + "\nNext step: " + e.nextStep + "\n"); });
         }
         if (store.wins.length) {
           lines.push("== WINS ==");
-          store.wins.forEach((w) => { lines.push(w.title + "\n" + w.body + "\n"); });
+          store.wins.forEach((w) => { lines.push(w.title + " — " + (w.displayName || "Anonymous") + "\n" + w.body + "\n"); });
         }
         const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
         const url = URL.createObjectURL(blob);
@@ -1493,18 +1173,114 @@
       }
       document.addEventListener("keydown", (e) => { if (e.key === "Escape" && tourOpenState) closeTour(); });
 
+      
+      /* ================= Share + Privacy (folded in) ================= */
+      var SHARE_URL = "https://huey16.github.io/next-right-thing/";
+      var SHARE_TITLE = "Next Right Thing";
+      var SHARE_TEXT = "Next Right Thing \u2014 the Daily Reset: a daily journal for your recovery that stays on your own phone. Free, private, one day at a time.";
+      var shareToastTimer = null;
+      function showShareToast(msg) {
+        var el = document.getElementById("share-toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("show");
+        if (shareToastTimer) clearTimeout(shareToastTimer);
+        shareToastTimer = setTimeout(function () { el.classList.remove("show"); }, 2800);
+      }
+      function copyShareLink(done) {
+        function fallback() {
+          var ta = document.createElement("textarea");
+          ta.value = SHARE_URL; ta.setAttribute("readonly", "");
+          ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select();
+          var ok = false;
+          try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+          document.body.removeChild(ta); done(ok);
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(SHARE_URL).then(function () { done(true); }, fallback);
+        } else { fallback(); }
+      }
+      function shareNextRightThing() {
+        if (navigator.share) {
+          navigator.share({ title: SHARE_TITLE, text: SHARE_TEXT, url: SHARE_URL }).then(function () {
+            showShareToast("Thanks for passing it on.");
+          }).catch(function (err) {
+            if (err && err.name === "AbortError") return;
+            copyShareLink(function (ok) { showShareToast(ok ? "Link copied \u2014 paste it anywhere" : "Copy this: " + SHARE_URL); });
+          });
+        } else {
+          copyShareLink(function (ok) { showShareToast(ok ? "Link copied \u2014 paste it anywhere" : "Copy this: " + SHARE_URL); });
+        }
+      }
+      function wireShareButtons() {
+        app.querySelectorAll("[data-share]").forEach(function (b) {
+          if (b.dataset.shareWired) return; b.dataset.shareWired = "1";
+          b.addEventListener("click", shareNextRightThing);
+        });
+        app.querySelectorAll("[data-copy-link]").forEach(function (b) {
+          if (b.dataset.copyWired) return; b.dataset.copyWired = "1";
+          b.addEventListener("click", function () {
+            copyShareLink(function (ok) { showShareToast(ok ? "Link copied \u2014 paste it anywhere" : "Copy this: " + SHARE_URL); });
+          });
+        });
+      }
+      function shareCardHTML() {
+        return '<div class="card share-card" style="margin-top:1.25rem"><h3>Pass it on</h3>' +
+          '<p class="prose" style="margin-top:0.4rem">Know someone who could use a steadier day? Send them Next Right Thing \u2014 free, private, one day at a time. If your device has no share sheet, the button copies the link instead.</p>' +
+          '<button type="button" class="btn btn-primary btn-block" style="margin-top:0.75rem" data-share>Share Next Right Thing</button>' +
+          
+          '<p class="dim" style="margin-top:0.5rem;font-size:0.8125rem;word-break:break-all">https://huey16.github.io/next-right-thing/</p></div>';
+      }
+      function appFooterHTML() {
+        return '<footer class="app-footer"><p class="dim" style="margin:0;font-size:0.875rem">Next Right Thing \u00b7 The Daily Reset \u2014 one day at a time.</p>' +
+          '<div class="links"><button type="button" class="btn btn-small" data-share>Share Next Right Thing</button>' +
+          '<a class="btn btn-small" href="privacy" data-nav-link="privacy">Privacy Policy</a>' +
+          '<a class="btn btn-small" href="#privacy" data-nav-link="privacy">Privacy (in app)</a></div></footer>';
+      }
+      function wireFooterLinks() {
+        app.querySelectorAll("[data-nav-link]").forEach(function (a) {
+          a.addEventListener("click", function (e) {
+            e.preventDefault();
+            view = { name: a.getAttribute("data-nav-link") };
+            try { history.replaceState(null, "", "#privacy"); } catch (err) {}
+            render();
+          });
+        });
+      }
+      function renderPrivacy() {
+        var html = '<button type="button" class="btn" data-nav="today" style="color:var(--accent)">\u2190 Back to Today</button>' +
+          '<div class="privacy-wrap" style="margin-top:1rem">' +
+          '<header><p class="app-label">Next Right Thing</p><h1>Privacy Policy</h1><p class="dim" style="margin:0">Effective December 5, 2026</p></header>' +
+          '<div class="privacy-short"><p><strong>The short version:</strong> Everything you write in Next Right Thing stays on your own device. We don\u2019t collect it, we can\u2019t see it, and there\u2019s nowhere for it to go. No accounts. No tracking. No ads. That\u2019s the whole design.</p></div>' +
+          '<section><h2>What this app is</h2><p>Next Right Thing is the app edition of <em>The Daily Reset</em>, a daily recovery journal. It gives you a daily page to write on, the book\u2019s sections to read and work through, a place to ask everyday questions and get guidance drawn from the book, a board for your wins, logs for urges and triggers, milestones, and gentle reminders. It is a journaling and daily-practice tool.</p></section>' +
+          '<section><h2>What information the app stores \u2014 and where</h2><p>When you write in the app \u2014 journal entries, book-section answers, urge and trigger logs, weekly resets, milestones, wins, and your reminder settings \u2014 that information is stored only in the storage of the app or browser on your own device (on-device storage such as your browser\u2019s local storage). That information:</p><ul><li>never leaves your device;</li><li>is never transmitted to us or to anyone else;</li><li>is never collected, read, sold, rented, or shared by us \u2014 we have no access to it and no way to get access to it;</li><li>is not backed up to any server or cloud account by the app.</li></ul><p>A win \u2014 or anything else in the app \u2014 leaves your device only when you choose to share it through your own phone\u2019s apps. Nothing is uploaded or stored on any server, because there is no server.</p></section>' +
+          '<section><h2>What we collect</h2><p>Nothing.</p><ul style="list-style:none;padding-left:0"><li><strong>No accounts:</strong> the app does not ask you to sign up, sign in, or give a name, email address, or password.</li><li><strong>No personal information:</strong> we do not collect names, email addresses, phone numbers, addresses, or any other identifiers.</li><li><strong>No usage data or analytics:</strong> the app contains no analytics tools and does not record how you use it.</li><li><strong>No advertising:</strong> the app shows no ads and contains no advertising software.</li><li><strong>No third-party trackers or SDKs:</strong> the app includes no third-party tracking, marketing, or data-collection code of any kind.</li><li><strong>No location, camera, microphone, contacts, or health data:</strong> the app does not request access to any of these.</li></ul><p>Because nothing is collected, there is nothing to share. We do not share, sell, or disclose user data to any third party, for any purpose.</p></section>' +
+          '<section><h2>A note about hosting</h2><p>One honest detail about how this page and the app reach you: the site is hosted on GitHub Pages. GitHub may log the IP addresses of visitors to the site for security purposes, as described in GitHub\u2019s own privacy statement. That logging is GitHub\u2019s, done by the host \u2014 the app itself has no analytics, no tracking, and no server that receives journal entries. What you write still never leaves your device.</p></section>' +
+          '<section><h2>Deleting your information</h2><p>Your information lives on your device, so you control it completely. You can delete everything the app has stored at any time by clearing the app\u2019s data (in your device or browser settings) or by removing the app. Deleting it is permanent \u2014 because there is no server copy, we cannot recover it for you, and neither can anyone else. The app also offers a way to download a copy of what you\u2019ve written before you delete it, if you want to keep it.</p></section>' +
+          '<section><h2>Children</h2><p>Next Right Thing is written for adults working on recovery. It is not directed at children under 13, and \u2014 like everything else \u2014 it collects no information from anyone, of any age.</p></section>' +
+          '<section><h2>Security</h2><p>The strongest protection here is simple: your words never travel anywhere. Data that is never transmitted can\u2019t be intercepted, leaked, or breached from a server. Keeping your device itself secure (a passcode, up-to-date software) keeps your journal private.</p></section>' +
+          '<section><h2>Changes to this policy</h2><p>If a future version of the app ever changes how information is handled, this policy will be updated first, with a new effective date, and the change will be described plainly here. The promise at the top \u2014 what you write stays on your device \u2014 is the foundation of the app, and any change to it would be announced before it took effect, not after.</p></section>' +
+          '<section><h2>Contact</h2><p>Feedback and questions about this policy or the app go to <a href="mailto:nextrightthing.support@gmail.com">nextrightthing.support@gmail.com</a>. Feedback is sent only when you choose to send an email from your own email app \u2014 the app itself collects nothing and sends nothing on its own.</p><p>That inbox is for questions and feedback about the app only. It is not monitored for emergencies and it is not a crisis service \u2014 if you are in crisis, call or text <a href="tel:988">988</a> (U.S.) or call <a href="tel:911">911</a>. Please don\u2019t send journal entries or personal health details by email; a short note about what is unclear or broken is plenty.</p></section>' +
+          '<div class="privacy-help"><h2>A note, and help if you need it</h2><p>Next Right Thing is a personal journal and daily-practice tool. It is not medical advice, and it is not a substitute for professional help, treatment, or your own support network.</p><p>If you are in crisis or thinking about harming yourself, please reach out right now:</p><div class="privacy-help-links"><a href="tel:988"><span class="num">Call or text 988</span> \u2014 Suicide &amp; Crisis Lifeline (US). Free, confidential, 24/7.</a><a href="tel:+18006624357"><span class="num">1-800-662-4357</span> \u2014 SAMHSA\u2019s National Helpline. Free, confidential treatment referral and information, 24/7.</a><a href="tel:911"><span class="num">911</span> \u2014 In an emergency, call 911.</a></div></div>' +
+          '<footer class="app-footer"><p class="dim" style="margin:0">Next Right Thing \u00b7 The Daily Reset \u2014 Privacy Policy \u2014 effective December 5, 2026</p></footer>' +
+          '</div>';
+        app.innerHTML = html;
+        wireNavButtons(); wireShareButtons(); wireFooterLinks();
+      }
+
       /* ================= shell / navigation ================= */
       const NAV = [
         { name: "today", label: "Today" },
         { name: "book", label: "The Book" },
-        { name: "ask", label: "Ask the Book" },
+        { name: "ask", label: "Ask" },
         { name: "wins", label: "Wins" },
         { name: "more", label: "More" }
       ];
       function activeNav() {
         if (view.name === "past") return "today";
         if (view.name === "section") return "book";
-        if (view.name === "log" || view.name === "weekly" || view.name === "milestones" || view.name === "reminders") return "more";
+        if (view.name === "log" || view.name === "weekly" || view.name === "milestones" || view.name === "reminders" || view.name === "privacy") return "more";
         return view.name;
       }
       function renderTabbar() {
@@ -1526,7 +1302,6 @@
         });
       }
       function render() {
-        Object.keys(saveNotices).forEach((k) => { if (k !== view.name) delete saveNotices[k]; });
         renderTabbar();
         switch (view.name) {
           case "today": renderToday(); break;
@@ -1540,122 +1315,17 @@
           case "wins": renderWins(); break;
           case "reminders": renderReminders(); break;
           case "more": renderMore(); break;
+          case "privacy": renderPrivacy(); break;
           default: renderToday();
         }
+        wireShareButtons(); wireFooterLinks();
         window.scrollTo(0, 0);
       }
 
+      try { if (/\/privacy\/?$/.test(location.pathname) || location.hash === "#privacy" || /[?&]privacy\b/.test(location.search)) view = { name: "privacy" }; } catch (e) {}
       render();
       /* First open on this device — and only the first — offers the tour. */
-      if (!tourSeen()) openTour();
-    </script>
-    <script>
-      /* PWA pieces for the GitHub Pages public edition (not part of the app):
-         registers the service worker and offers a one-time install banner. */
-      (function () {
-        try {
-          if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.register("sw.js").catch(function () {});
-          }
-        } catch (e) {}
-        try {
-          var KEY = "nrt-install-dismissed";
-          function dismissed() {
-            try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; }
-          }
-          function remember() {
-            try { localStorage.setItem(KEY, "1"); } catch (e) {}
-          }
-          function standalone() {
-            try {
-              return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
-                window.navigator.standalone === true;
-            } catch (e) { return false; }
-          }
-          if (standalone() || dismissed()) return;
-
-          var deferredPrompt = null;
-          var banner = null;
-
-          function hide() {
-            if (banner && banner.parentNode) banner.parentNode.removeChild(banner);
-            banner = null;
-          }
-          function show(mode) {
-            if (banner || standalone() || dismissed()) return;
-            banner = document.createElement("div");
-            banner.setAttribute("role", "dialog");
-            banner.setAttribute("aria-label", "Install Next Right Thing");
-            banner.style.cssText = [
-              "position:fixed", "left:0.75rem", "right:0.75rem",
-              "bottom:calc(3.5rem + env(safe-area-inset-bottom, 0px) + 0.5rem)",
-              "z-index:25", "max-width:42rem", "margin:0 auto",
-              "display:flex", "align-items:center", "gap:0.5rem",
-              "background:var(--surface, #fffdf6)", "color:var(--text, #22301f)",
-              "border:1px solid var(--purple, #7e22ce)", "border-radius:12px",
-              "box-shadow:0 4px 18px rgba(0,0,0,0.18)",
-              "padding:0.5rem 0.625rem", "font-size:13px", "line-height:1.35",
-              "font-family:inherit"
-            ].join(";");
-            var text = document.createElement("span");
-            text.style.cssText = "flex:1;";
-            banner.appendChild(text);
-            var howBtn = document.createElement("button");
-            howBtn.type = "button";
-            howBtn.textContent = "How saving works";
-            howBtn.style.cssText = "background:none; border:0; color:var(--purple, #7e22ce); text-decoration:underline; font-size:13px; cursor:pointer; padding:0.25rem; font-family:inherit; white-space:nowrap;";
-            howBtn.addEventListener("click", function () {
-              remember(); hide();
-              var tab = document.querySelector('#tabbar [data-tab="more"]');
-              if (tab) tab.click();
-              setTimeout(function () { var el = document.getElementById("nrt-how-saving"); if (el) el.scrollIntoView(); }, 200);
-            });
-            banner.appendChild(howBtn);
-            if (mode === "ios") {
-              text.textContent = "To put Next Right Thing on your home screen: tap Share, then \u201CAdd to Home Screen\u201D.";
-            } else {
-              text.textContent = "Put Next Right Thing on your home screen:";
-              var btn = document.createElement("button");
-              btn.type = "button";
-              btn.textContent = "Install";
-              btn.style.cssText = "background:var(--purple, #7e22ce); color:#fff; border:0; border-radius:8px; padding:0.4rem 0.8rem; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit;";
-              btn.addEventListener("click", function () {
-                if (!deferredPrompt) { hide(); return; }
-                try {
-                  deferredPrompt.prompt();
-                  deferredPrompt.userChoice.then(function () {
-                    remember(); hide(); deferredPrompt = null;
-                  }).catch(function () { remember(); hide(); });
-                } catch (e) { hide(); }
-              });
-              banner.appendChild(btn);
-            }
-            var close = document.createElement("button");
-            close.type = "button";
-            close.setAttribute("aria-label", "Dismiss");
-            close.textContent = "\u00D7";
-            close.style.cssText = "background:none; border:0; color:inherit; font-size:18px; line-height:1; padding:0.25rem 0.35rem; cursor:pointer; font-family:inherit;";
-            close.addEventListener("click", function () { remember(); hide(); });
-            banner.appendChild(close);
-            document.body.appendChild(banner);
-          }
-
-          window.addEventListener("beforeinstallprompt", function (event) {
-            event.preventDefault();
-            deferredPrompt = event;
-            show("install");
-          });
-          window.addEventListener("appinstalled", function () {
-            remember(); hide(); deferredPrompt = null;
-          });
-
-          var ua = window.navigator.userAgent || "";
-          var isIOS = /iphone|ipad|ipod/i.test(ua) ||
-            (ua.indexOf("Macintosh") !== -1 && "ontouchend" in document);
-          var isSafariIOS = isIOS && !/crios|fxios|edgios/i.test(ua);
-          if (isSafariIOS) show("ios");
-        } catch (e) {}
-      })();
+      if (!tourSeen() && view.name !== "privacy") openTour();
     </script>
   </body>
 </html>
