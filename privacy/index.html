@@ -233,7 +233,16 @@
         [aria-current="page"] { outline: 2px solid Highlight; }
       }
     </style>
-  </head>
+      <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#7e22ce" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Next Right Thing" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+</head>
   <body>
     <main id="app" aria-live="off"></main>
     <nav class="tabbar" aria-label="Journal sections">
@@ -301,7 +310,8 @@
         { title: "The Book — the whole journal", body: "Every section of the book, in the book's order: Please Read This First, My Support Circle, My Reasons, Self Care Should Be Selfish, the Letters, Keep Going. Read them, write in them, come back to them — what you write saves on this device and stays." },
         { title: "Ask — when you're stuck", body: "Got a situation and you're not sure what the next right thing is? Ask it here. You get guidance grounded in the book's own pages, plus one small next step you can actually do — and past answers stay saved for re-reading. It's not AI, and nothing leaves this device." },
         { title: "Wins — proof it works", body: "Wins is where your wins get saved — big ones, small ones, came-back-after-a-hard-day ones. They live on this device only, saved for future-you to find on the next hard day." },
-        { title: "More — the rest of the tools", body: "Under More: the Urge & Trigger Log, the Weekly Reset, the Milestone Tracker, and your Reminder settings — how often, what time, quiet hours, the voice it uses. This tour lives there too, if you ever want it again." }
+        { title: "More — the rest of the tools", body: "Under More: the Urge & Trigger Log, the Weekly Reset, the Milestone Tracker, and your Reminder settings — how often, what time, quiet hours, the voice it uses. This tour lives there too, if you ever want it again." },
+        { title: "Keep it close", body: "One last thing: put Next Right Thing on your Home Screen, and do it before you write \u2014 on iPhone, pages saved in Safari don't appear in the Home Screen app. The steps, and where to find everything you save, live under More \u2192 Save to Home Screen." }
       ];
     </script>
     <script>
@@ -1104,8 +1114,44 @@
       }
 
       /* ================= More ================= */
-      function renderMore() {
+            function renderGuide() {
+        let html = '<h2 class="page-title">Save to Home Screen & where your pages live</h2>' +
+          '<p class="prose" style="margin-top:0.5rem">Put it where future you will actually be. Adding Next Right Thing to your Home Screen takes about a minute — and it matters <em>when</em> you do it, so read the first box before you start.</p>' +
+          '<div class="card" style="margin-top:1rem; border:2px solid var(--purple)"><p class="prose" style="margin:0"><strong>Know this first:</strong> on iPhone, the Home Screen app and Safari keep <strong>separate copies</strong> of your pages. Pages you write in Safari won\'t show up in the Home Screen app — and the other way around. So add the app <strong>before</strong> you write your first page, and after that, always open it from its Home Screen icon. If your pages ever look missing, they aren\'t gone — open the app the same way you opened it when you wrote them.</p></div>' +
+          '<h3 class="subhead" style="margin-top:1.5rem">On iPhone (Safari)</h3>' +
+          '<ul class="disc" style="list-style:decimal; margin-top:0.75rem">' +
+          '<li>Open this page in <strong>Safari</strong>. If you tapped the link inside Messages, Facebook, or another app, open it in Safari first — those apps can\'t add to the Home Screen.</li>' +
+          '<li>Tap <strong>Safari\'s Share button</strong> — the square with an arrow pointing up. On newer iPhones, tap <strong>&bull;&bull;&bull;</strong> first, then Share. (Safari\'s button, not the app\'s own Share button.)</li>' +
+          '<li>Scroll down and tap <strong>Add to Home Screen</strong>. Don\'t see it? Tap Edit Actions and add it.</li>' +
+          '<li>Leave <strong>Open as Web App</strong> on, then tap <strong>Add</strong> in the top corner.</li>' +
+          '<li>From now on, open Next Right Thing from its Home Screen icon.</li>' +
+          '</ul>' +
+          '<h3 class="subhead" style="margin-top:1.5rem">On Android (Chrome)</h3>' +
+          '<ul class="disc" style="list-style:decimal; margin-top:0.75rem">' +
+          '<li>Open this page in <strong>Chrome</strong>.</li>' +
+          '<li>Tap <strong>&#8942;</strong> (the three dots) in the top corner.</li>' +
+          '<li>Tap <strong>Install app</strong> — your phone might call it <strong>Install and create shortcut</strong> or <strong>Add to Home screen</strong>.</li>' +
+          '<li>Tap <strong>Install</strong> (or Add) to confirm, and open it from the new icon from now on.</li>' +
+          '</ul>' +
+          '<h3 class="subhead" style="margin-top:1.5rem">Where your pages live</h3>' +
+          '<p class="prose" style="margin-top:0.5rem">Everything you write is saved on this device, inside the app. It is never uploaded, there is no account, and there is nothing to sign in to.</p>' +
+          '<ul class="disc" style="margin-top:0.75rem">' +
+          '<li><strong>Today</strong> — today\'s Daily Page.</li>' +
+          '<li><strong>Past days</strong> — every earlier Daily Page.</li>' +
+          '<li><strong>The Book</strong> — your writing in the book\'s sections.</li>' +
+          '<li><strong>Ask</strong> — your questions and their answers.</li>' +
+          '<li><strong>Wins</strong> — your saved wins.</li>' +
+          '<li><strong>More</strong> — the Urge &amp; Trigger Log, the Weekly Reset, and the Milestone Tracker.</li>' +
+          '</ul>' +
+          '<h3 class="subhead" style="margin-top:1.5rem">Keep them safe</h3>' +
+          '<p class="prose" style="margin-top:0.5rem">This device holds the only copy. Deleting the app\'s icon or clearing your browser\'s website data erases your pages, and they don\'t follow you to a new phone on their own. Every so often, save a copy outside the app: <strong>More &rarr; Download a copy of your pages</strong>. The copy is yours to keep — it can\'t be loaded back into the app, so keep the app itself, too.</p>' +
+          '<p class="prose" style="margin-top:0.75rem">One more thing: the app improves itself. When you\'re online, closing and reopening it now and then picks up the latest version.</p>';
+        app.innerHTML = html + appFooterHTML();
+      }
+
+function renderMore() {
         const items = [
+          { name: "guide", title: "Save to Home Screen", blurb: "Put the app on your phone before you write \u2014 and where to find everything you save." },
           { name: "log", title: "Urge & Trigger Log", blurb: "A map, not a rap sheet — one row per urge, plus the look-back and the shelter side." },
           { name: "weekly", title: "The Weekly Reset", blurb: "One honest look back at the week — no verdicts." },
           { name: "milestones", title: "Milestone Tracker", blurb: "Proof, in writing. Streaks can break; days lived can't." },
@@ -1362,7 +1408,7 @@
           b.addEventListener("click", () => { view = { name: b.getAttribute("data-nav") }; render(); });
         });
       }
-      const VIEW_TITLES = { today: "Today", past: "Past days", book: "The Book", section: "The Book", log: "Urge & Trigger Log", weekly: "Weekly Reset", milestones: "Milestones", ask: "Ask the Book", wins: "Wins", reminders: "Reminders", more: "More", privacy: "Privacy Policy" };
+      const VIEW_TITLES = { today: "Today", past: "Past days", book: "The Book", section: "The Book", log: "Urge & Trigger Log", weekly: "Weekly Reset", milestones: "Milestones", ask: "Ask the Book", wins: "Wins", reminders: "Reminders", more: "More", guide: "Save to Home Screen", privacy: "Privacy Policy" };
       let lastViewName = null;
       function afterRender(focusWasInside) {
         document.title = (VIEW_TITLES[view.name] || "Today") + " \u2014 Next Right Thing";
@@ -1391,6 +1437,7 @@
           case "wins": renderWins(); break;
           case "reminders": renderReminders(); break;
           case "more": renderMore(); break;
+          case "guide": renderGuide(); break;
           case "privacy": renderPrivacy(); break;
           default: renderToday();
         }
@@ -1403,6 +1450,115 @@
       render();
       /* First open on this device — and only the first — offers the tour. */
       if (!tourSeen() && view.name !== "privacy") openTour();
+    </script>
+      <script>
+      /* PWA pieces for the GitHub Pages public edition (not part of the app):
+         registers the service worker and offers a one-time install banner. */
+      (function () {
+        try {
+          if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.register("sw.js").catch(function () {});
+          }
+        } catch (e) {}
+        try {
+          var KEY = "nrt-install-dismissed";
+          function dismissed() {
+            try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; }
+          }
+          function remember() {
+            try { localStorage.setItem(KEY, "1"); } catch (e) {}
+          }
+          function standalone() {
+            try {
+              return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+                window.navigator.standalone === true;
+            } catch (e) { return false; }
+          }
+          if (standalone() || dismissed()) return;
+          if ((window.location.pathname || "").indexOf("privacy") !== -1) return;
+
+          var deferredPrompt = null;
+          var banner = null;
+
+          function hide() {
+            if (banner && banner.parentNode) banner.parentNode.removeChild(banner);
+            banner = null;
+          }
+          function show(mode) {
+            if (banner || standalone() || dismissed()) return;
+            banner = document.createElement("div");
+            banner.setAttribute("role", "dialog");
+            banner.setAttribute("aria-label", "Install Next Right Thing");
+            banner.style.cssText = [
+              "position:fixed", "left:0.75rem", "right:0.75rem",
+              "bottom:calc(3.5rem + env(safe-area-inset-bottom, 0px) + 0.5rem)",
+              "z-index:25", "max-width:42rem", "margin:0 auto",
+              "display:flex", "align-items:center", "gap:0.5rem",
+              "background:var(--surface, #fffdf6)", "color:var(--text, #22301f)",
+              "border:1px solid var(--purple, #7e22ce)", "border-radius:12px",
+              "box-shadow:0 4px 18px rgba(0,0,0,0.18)",
+              "padding:0.5rem 0.625rem", "font-size:13px", "line-height:1.35",
+              "font-family:inherit"
+            ].join(";");
+            var text = document.createElement("span");
+            text.style.cssText = "flex:1;";
+            banner.appendChild(text);
+            var howBtn = document.createElement("button");
+            howBtn.type = "button";
+            howBtn.textContent = "How it works";
+            howBtn.style.cssText = "background:none; border:0; color:var(--purple, #7e22ce); text-decoration:underline; font-size:13px; cursor:pointer; padding:0.25rem; font-family:inherit; white-space:nowrap;";
+            howBtn.addEventListener("click", function () {
+              remember(); hide();
+              var tab = document.querySelector('#tabbar [data-tab="more"]');
+              if (tab) tab.click();
+              setTimeout(function () { var g = document.querySelector('[data-nav="guide"]'); if (g) g.click(); }, 250);
+            });
+            banner.appendChild(howBtn);
+            if (mode === "ios") {
+              text.textContent = "Before you write: put Next Right Thing on your Home Screen \u2014 pages saved in Safari won\u2019t show in the app. Tap Safari\u2019s Share (or \u2022\u2022\u2022, then Share), then \u201CAdd to Home Screen.\u201D";
+            } else {
+              text.textContent = "Put Next Right Thing on your home screen:";
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.textContent = "Install";
+              btn.style.cssText = "background:var(--purple, #7e22ce); color:#fff; border:0; border-radius:8px; padding:0.4rem 0.8rem; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit;";
+              btn.addEventListener("click", function () {
+                if (!deferredPrompt) { hide(); return; }
+                try {
+                  deferredPrompt.prompt();
+                  deferredPrompt.userChoice.then(function () {
+                    remember(); hide(); deferredPrompt = null;
+                  }).catch(function () { remember(); hide(); });
+                } catch (e) { hide(); }
+              });
+              banner.appendChild(btn);
+            }
+            var close = document.createElement("button");
+            close.type = "button";
+            close.setAttribute("aria-label", "Dismiss");
+            close.textContent = "\u00D7";
+            close.style.cssText = "background:none; border:0; color:inherit; font-size:18px; line-height:1; padding:0.25rem 0.35rem; cursor:pointer; font-family:inherit;";
+            close.addEventListener("click", function () { remember(); hide(); });
+            banner.appendChild(close);
+            document.body.appendChild(banner);
+          }
+
+          window.addEventListener("beforeinstallprompt", function (event) {
+            event.preventDefault();
+            deferredPrompt = event;
+            show("install");
+          });
+          window.addEventListener("appinstalled", function () {
+            remember(); hide(); deferredPrompt = null;
+          });
+
+          var ua = window.navigator.userAgent || "";
+          var isIOS = /iphone|ipad|ipod/i.test(ua) ||
+            (ua.indexOf("Macintosh") !== -1 && "ontouchend" in document);
+          var isSafariIOS = isIOS && !/crios|fxios|edgios/i.test(ua);
+          if (isSafariIOS) show("ios");
+        } catch (e) {}
+      })();
     </script>
   </body>
 </html>
