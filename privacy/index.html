@@ -683,6 +683,8 @@
         const idx = BOOK.SECTIONS.findIndex((x) => x.key === key);
         const label = document.getElementById("read-pos-label");
         if (label && idx >= 0) label.textContent = "Section " + (idx + 1) + " of " + BOOK.SECTIONS.length + " \u2014 " + BOOK.SECTIONS[idx].title;
+        const sel = document.getElementById("read-jump");
+        if (sel && key && sel.value !== key) sel.value = key;
         if (key && key !== readSavedKey()) readSaveKey(key);
       }
       function renderRead() {
