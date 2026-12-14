@@ -673,8 +673,10 @@
       function readSaveKey(key) {
         try { window.localStorage.setItem(READ_POS_KEY, key); } catch (e) {}
       }
-      function readCurrentFromScroll() {
+      let readMovedInView = false;
+      function readCurrentFromScroll(track) {
         if (!view || view.name !== "read") return;
+        if (track && window.scrollY > 40) readMovedInView = true;
         const heads = app.querySelectorAll("[data-read-sec]");
         if (!heads.length) return;
         let current = heads[0];
@@ -685,9 +687,10 @@
         if (label && idx >= 0) label.textContent = "Section " + (idx + 1) + " of " + BOOK.SECTIONS.length + " \u2014 " + BOOK.SECTIONS[idx].title;
         const sel = document.getElementById("read-jump");
         if (sel && key && sel.value !== key) sel.value = key;
-        if (key && key !== readSavedKey()) readSaveKey(key);
+        if (track && readMovedInView && key && key !== readSavedKey()) readSaveKey(key);
       }
       function renderRead() {
+        readMovedInView = false;
         const total = BOOK.SECTIONS.length;
         let html = '<button type="button" class="btn" data-nav="book" style="color:var(--accent)">\u2190 The Book</button>' +
           '<h2 class="page-title" style="margin-top:1rem">Read Straight Through</h2>' +
@@ -739,7 +742,7 @@
           window.addEventListener("scroll", () => {
             if (ticking) return;
             ticking = true;
-            window.requestAnimationFrame(() => { ticking = false; readCurrentFromScroll(); });
+            window.requestAnimationFrame(() => { ticking = false; readCurrentFromScroll(true); });
           }, { passive: true });
         }
         if (readReturnKey) {
@@ -747,7 +750,7 @@
           readReturnKey = null;
           window.setTimeout(() => jumpTo(target), 30);
         }
-        readCurrentFromScroll();
+        readCurrentFromScroll(false);
       }
       function renderSection(key) {
         const section = BOOK.SECTIONS.find((s) => s.key === key);

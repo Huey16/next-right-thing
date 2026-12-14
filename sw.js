@@ -2,7 +2,7 @@
    Cache-first for the app shell, network-falling-back-to-cache for
    navigations, so the app opens offline after the first visit.
    Same-origin only; nothing cross-origin is ever cached. */
-var CACHE_NAME = "nrt-v14";
+var CACHE_NAME = "nrt-v15";
 var APP_SHELL = [
   "./",
   "index.html",
