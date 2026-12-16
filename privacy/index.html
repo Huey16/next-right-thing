@@ -1521,6 +1521,16 @@ function renderMore() {
         if (!storageOK && !app.querySelector("[data-storage-banner]")) {
           app.insertAdjacentHTML("afterbegin", '<div class="card" data-storage-banner style="border:2px solid var(--danger)"><p class="prose" style="margin:0"><strong>Heads up:</strong> this browser won\'t keep what you write. Open the app in regular browsing, not private, to save your pages.</p></div>');
         }
+        if (!app.querySelector(".crisis") && !app.querySelector("[data-help-bar]")) {
+          app.insertAdjacentHTML("afterbegin", '<div data-help-bar style="margin-bottom:1rem"><button type="button" class="btn btn-small" data-help-now aria-expanded="false">Get help now</button><div data-help-panel class="hidden" style="margin-top:0.75rem"></div></div>');
+          const helpBtn = app.querySelector("[data-help-now]");
+          const helpPanel = app.querySelector("[data-help-panel]");
+          if (helpBtn && helpPanel) helpBtn.addEventListener("click", () => {
+            const nowHidden = helpPanel.classList.toggle("hidden");
+            if (!nowHidden) helpPanel.innerHTML = '<p style="margin:0 0 0.5rem;font-weight:700">If you are in crisis, put this journal down and use these:</p>' + crisisBlockHTML();
+            helpBtn.setAttribute("aria-expanded", String(!nowHidden));
+          });
+        }
         const heading = app.querySelector("h2");
         if (heading && ((lastViewName !== null && view.name !== lastViewName) || focusWasInside)) {
           if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
