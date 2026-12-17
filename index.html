@@ -1527,7 +1527,7 @@ function renderMore() {
           const helpPanel = app.querySelector("[data-help-panel]");
           if (helpBtn && helpPanel) helpBtn.addEventListener("click", () => {
             const nowHidden = helpPanel.classList.toggle("hidden");
-            if (!nowHidden) helpPanel.innerHTML = '<p style="margin:0 0 0.5rem;font-weight:700">If you are in crisis, put this journal down and use these:</p>' + crisisBlockHTML();
+            if (!nowHidden) helpPanel.innerHTML = '<p style="margin:0 0 0.5rem;font-weight:700">If you are in crisis, put this journal down and use these:</p>' + crisisBlockHTML() + '<p class="dim" style="margin:0.5rem 0 0;font-size:0.875rem;line-height:1.6">You do not have to be at your worst to call. “I\'m having a rough night” is reason enough.</p>';
             helpBtn.setAttribute("aria-expanded", String(!nowHidden));
           });
         }
