@@ -2,7 +2,7 @@
    Cache-first for the app shell, network-falling-back-to-cache for
    navigations, so the app opens offline after the first visit.
    Same-origin only; nothing cross-origin is ever cached. */
-var CACHE_NAME = "nrt-v17";
+var CACHE_NAME = "nrt-v18";
 var APP_SHELL = [
   "./",
   "index.html",
@@ -45,10 +45,12 @@ self.addEventListener("fetch", function (event) {
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request).then(function (response) {
-        var copy = response.clone();
-        caches.open(CACHE_NAME).then(function (cache) {
-          cache.put("index.html", copy);
-        });
+        if (response && response.ok) {
+          var copy = response.clone();
+          caches.open(CACHE_NAME).then(function (cache) {
+            cache.put("index.html", copy);
+          });
+        }
         return response;
       }).catch(function () {
         return caches.match("index.html", { ignoreSearch: true });
