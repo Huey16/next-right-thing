@@ -533,6 +533,8 @@
           body = '<p class="dim" style="margin:0.5rem 0 0">No reminder today — that\'s your frequency setting doing its job, not a glitch. Rest days are part of gentle.</p>';
         } else if (inQuietHours(nowKey, prefs.quietStart, prefs.quietEnd)) {
           body = '<p class="dim" style="margin:0.5rem 0 0">It\'s quiet hours right now, so the reminder is keeping quiet too. It\'ll be here when quiet hours end.</p>';
+        } else if (nowKey < prefs.timeOfDay) {
+          body = '<p class="dim" style="margin:0.5rem 0 0">It\'s not time yet — your reminder is set for ' + esc(prettyTime(prefs.timeOfDay)) + '. It\'ll be here when you open the app at or after that time.</p>';
         } else {
           const lib = REMINDER_LIBRARY[prefs.tone] || REMINDER_LIBRARY.steady;
           const msg = lib[pickReminderIndex(today, lib.length)];
@@ -834,7 +836,13 @@
             return;
           }
           store.urgeRows.unshift({ id: uid(), whenWhere: f.whenWhere.trim(), happening: f.happening.trim(), intensity: f.intensity || "", whatIDid: f.whatIDid.trim(), howEnded: f.howEnded.trim() });
-          persist();
+          if (!persist()) {
+            store.urgeRows.shift();
+            err.textContent = "This didn't save. Your browser isn't letting the app keep anything. Private browsing does this. Copy the row before you leave this page.";
+            err.classList.remove("hidden");
+            announce("This didn't save. Your browser isn't letting the app keep anything. Copy the row before you leave this page.");
+            return;
+          }
           render();
         });
         app.querySelectorAll("[data-confirm-del]").forEach((b) => b.addEventListener("click", () => { logConfirmDelete = b.getAttribute("data-confirm-del"); render(); }));
@@ -928,20 +936,30 @@
           const labelEl = card.querySelector("[data-ms-label]");
           const saveBtn = card.querySelector("[data-ms-save]");
           const savedMsg = card.querySelector("[data-ms-saved]");
-          const markDirty = () => { saveBtn.disabled = false; savedMsg.classList.add("hidden"); };
+          const markDirty = () => { saveBtn.disabled = false; savedMsg.classList.add("hidden"); savedMsg.textContent = "Saved."; savedMsg.style.color = ""; };
           check.addEventListener("change", () => { dateEl.value = check.checked ? todayKey() : ""; markDirty(); });
           dateEl.addEventListener("input", () => { check.checked = dateEl.value !== ""; markDirty(); });
           noteEl.addEventListener("input", markDirty);
           if (labelEl) labelEl.addEventListener("input", markDirty);
           saveBtn.addEventListener("click", () => {
+            const prev = store.milestones[key];
             store.milestones[key] = {
               label: labelEl ? labelEl.value.trim() : undefined,
               reachedDate: dateEl.value || "",
               note: noteEl.value.trim()
             };
-            persist();
-            saveBtn.disabled = true;
-            savedMsg.classList.remove("hidden");
+            if (persist()) {
+              saveBtn.disabled = true;
+              savedMsg.textContent = "Saved.";
+              savedMsg.style.color = "";
+              savedMsg.classList.remove("hidden");
+            } else {
+              if (prev === undefined) delete store.milestones[key]; else store.milestones[key] = prev;
+              savedMsg.textContent = "This didn't save. Your browser isn't letting the app keep anything. Private browsing does this.";
+              savedMsg.style.color = "var(--danger)";
+              savedMsg.classList.remove("hidden");
+              announce("This didn't save. Your browser isn't letting the app keep anything.");
+            }
           });
         });
         wireSaveable(document.getElementById("ms-extra"), (f) => { store.sections["milestones-extra"] = f; });
@@ -1208,10 +1226,20 @@
           el.addEventListener("change", () => { draft.tone = el.getAttribute("data-tone"); saveBtn.disabled = false; savedMsg.classList.add("hidden"); });
         });
         saveBtn.addEventListener("click", () => {
+          const prev = store.prefs;
           store.prefs = draft;
-          persist();
-          saveBtn.disabled = true;
-          savedMsg.classList.remove("hidden");
+          if (persist()) {
+            saveBtn.disabled = true;
+            savedMsg.textContent = "Saved. Your reminders run your way now.";
+            savedMsg.style.color = "";
+            savedMsg.classList.remove("hidden");
+          } else {
+            store.prefs = prev;
+            savedMsg.textContent = "This didn't save. Your browser isn't letting the app keep anything. Private browsing does this. Your settings stay as they were.";
+            savedMsg.style.color = "var(--danger)";
+            savedMsg.classList.remove("hidden");
+            announce("This didn't save. Your reminder settings stay as they were.");
+          }
         });
         const libBtn = app.querySelector("[data-lib-toggle]");
         if (libBtn) libBtn.addEventListener("click", () => { showLibrary = !showLibrary; render(); });
