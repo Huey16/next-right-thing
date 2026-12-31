@@ -1158,7 +1158,7 @@
         });
         app.querySelectorAll("[data-cheer]").forEach((b) => b.addEventListener("click", () => {
           const post = store.wins.find((w) => w.id === b.getAttribute("data-cheer"));
-          if (post) { post.cheers = (post.cheers || 0) + 1; persist(); b.textContent = "Cheer · " + post.cheers; announce("Cheer count is now " + post.cheers + "."); }
+          if (post) { post.cheers = (post.cheers || 0) + 1; if (!persist()) { post.cheers -= 1; announce("This didn't save. Your browser isn't letting the app keep anything."); return; } b.textContent = "Cheer · " + post.cheers; announce("Cheer count is now " + post.cheers + "."); }
         }));
         app.querySelectorAll("[data-win-confirm]").forEach((b) => b.addEventListener("click", () => { winConfirmDelete = b.getAttribute("data-win-confirm"); render(); }));
         app.querySelectorAll("[data-win-keep]").forEach((b) => b.addEventListener("click", () => { winConfirmDelete = null; render(); }));
